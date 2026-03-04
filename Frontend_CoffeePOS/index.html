@@ -8,6 +8,12 @@
   </head>
   <body>
     <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
+    <script type="module" src="/src/main.jsx">
+            import { createClient } from '@supabase/supabase-js'
+
+      // Create a single supabase client for interacting with your database
+      const supabase = createClient('https://rszwaedxzyuydhiuwjee.supabase.co/',
+                                    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJzendhZWR4enl1eWRoaXV3amVlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI1MDQyMzAsImV4cCI6MjA4ODA4MDIzMH0.RxAU22woAyyFS_RKcJ7RVC4uMFmEU3twlMQN4xmphcE')
+    </script>
   </body>
 </html>
