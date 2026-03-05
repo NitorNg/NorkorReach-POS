@@ -1,7 +1,11 @@
 import { useState, useEffect } from 'react'
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { createClient } from '@/lib/supabase/client'
 import { LoginForm } from './components/login-form'
-import Dashboard from './components/Dashboard'
+import { SignUpForm } from './components/sign-up-form'
+import { ForgotPasswordForm } from './components/forgot-password-form'
+import { UpdatePasswordForm } from './components/update-password-form'
+import Dashboard from './components/dashboard'
 
 export default function App() {
   const [session, setSession] = useState(null)
@@ -25,14 +29,53 @@ export default function App() {
   if (loading) return <div>Loading...</div>
 
   return (
-    <>
-      {session ? (
-        <Dashboard />
-      ) : (
-        <div className="flex min-h-screen items-center justify-center">
-          <LoginForm />
-        </div>
-      )}
-    </>
+    <BrowserRouter>
+      <Routes>
+        <Route
+          path="/"
+          element={session ? <Dashboard /> : <Navigate to="/login" replace />}
+        />
+        <Route
+          path="/login"
+          element={
+            session ? (
+              <Navigate to="/" replace />
+            ) : (
+              <div className="flex min-h-screen items-center justify-center">
+                <LoginForm />
+              </div>
+            )
+          }
+        />
+        <Route
+          path="/sign-up"
+          element={
+            session ? (
+              <Navigate to="/" replace />
+            ) : (
+              <div className="flex min-h-screen items-center justify-center">
+                <SignUpForm />
+              </div>
+            )
+          }
+        />
+        <Route
+          path="/forgot-password"
+          element={
+            <div className="flex min-h-screen items-center justify-center">
+              <ForgotPasswordForm />
+            </div>
+          }
+        />
+        <Route
+          path="/update-password"
+          element={
+            <div className="flex min-h-screen items-center justify-center">
+              <UpdatePasswordForm />
+            </div>
+          }
+        />
+      </Routes>
+    </BrowserRouter>
   )
 }
