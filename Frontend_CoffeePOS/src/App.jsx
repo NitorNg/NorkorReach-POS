@@ -4,6 +4,8 @@ import { createClient } from "@supabase/supabase-js";
 
 const supabase = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY);
 
+
+
 export default function App() {
     const [loading, setLoading] = useState(false);
     const [email, setEmail] = useState("");
@@ -118,9 +120,21 @@ const {
 
     // If user is logged in, show welcome screen
     if (claims) {
+        if (claims.email !== "ngnitorabc@gmail.com" && claims.email !== "nopevitia@gmail.com") {
+            return (<div>
+
+            <h1>Email does not have access</h1>
+            <p>You do not have authorized access to this page</p>
+            <button onClick={handleLogout}>Signout</button>
+
+            </div>);
+        
+        }
+        let userName = claims.email == "ngnitorabc@gmail.com" ? "Nitor Ng" : "Nuon Visessvitia";
         return (
             <div>
-                <h1>Welcome!</h1>
+                <h1>Welcome {userName}</h1>
+                <p>You have authorized access into Monkey POS</p>
                 <p>You are logged in as: {claims.email}</p>
                 <button onClick={handleLogout}>
                     Sign Out
