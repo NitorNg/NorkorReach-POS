@@ -130,7 +130,7 @@ const {
             </div>);
         
         }
-        let userName = claims.email == "ngnitorabc@gmail.com" ? "Nitor Ng" : "Nuon Visessvitia";
+        let userName = claims.email == "ngnitorabc@gmail.com" ? "Nitor Ng" : "Nuon Visessvitia You fucking black monkey";
         return (
             <div>
                 <h1>Welcome {userName}</h1>
@@ -146,7 +146,7 @@ const {
     // Show login form
     return (
         <div>
-            <h1>Supabase + React</h1>
+            <h1>Monkey POS</h1>
             <p>Sign in via magic link with your email below</p>
             <form onSubmit={handleLogin}>
                 <input
