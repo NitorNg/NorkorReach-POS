@@ -1,10 +1,10 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
-import App from './App.jsx'
+import SupabaseAuth from '../Components/SupabseAuth'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <App />
+    <SupabaseAuth />
   </StrictMode>,
 )
