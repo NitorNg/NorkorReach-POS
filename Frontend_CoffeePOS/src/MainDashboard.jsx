@@ -1,15 +1,11 @@
 import React from 'react'
+import WelcomeBanner from '../Components/WelcomeBanner'
 
 function MainDashboard(props) {
   return (
     <div>
-                <h1>Welcome {props.userName}</h1>
-                <p>You have authorized access into Monkey POS</p>
-                <p>You are logged in as: {props.claimsEmail}</p>
-                <button onClick={props.handleLogout}>
-                    Sign Out
-                </button>
-            </div>
+      <WelcomeBanner userName={props.userName} claimsEmail={props.claimsEmail} handleLogout={props.handleLogout} />
+    </div>
   )
 }
 
