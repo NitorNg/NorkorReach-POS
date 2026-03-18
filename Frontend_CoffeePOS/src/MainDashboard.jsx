@@ -1,12 +1,15 @@
-import React from 'react'
-import WelcomeBanner from '../Components/WelcomeBanner'
+import React from "react";
+import WelcomeBanner from "../Components/WelcomeBanner";
+import MenuItems from "../Components/MenuItem";
+import "./index.css";
+import MenuDashboard from "../Components/MenuDashboard";
 
 function MainDashboard(props) {
   return (
     <div>
-      <WelcomeBanner userName={props.userName} claimsEmail={props.claimsEmail} handleLogout={props.handleLogout} />
+      <MenuDashboard />
     </div>
-  )
+  );
 }
 
-export default MainDashboard
+export default MainDashboard;
