@@ -3,8 +3,9 @@ import React from 'react'
 function Cart() {
   const cart= []
   return (
-      
-    <div>Cart</div>
+    <div className='border border-black-1'>
+      Current Cart
+    </div>
   )
 }
 

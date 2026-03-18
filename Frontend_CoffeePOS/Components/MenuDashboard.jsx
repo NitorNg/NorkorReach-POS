@@ -1,5 +1,6 @@
 import React from 'react'
 import MenuItem from './MenuItem'
+import Cart from './Cart'
 
 function MenuDashboard() {
 
@@ -11,31 +12,97 @@ function MenuDashboard() {
   }
   const LiveCart = cart.map((items, index) => <li  key={index}>{items.name} Qty:{items.quantity}$ Price:{items.price}$</li>)
   return (
-    <>
-      <div>
-        <div className="mt-20">
+
+      <div className='flex justify-start content-center'>
+        <div className="flex justify-evenly content-evenly mt-20 w-330 h-180 flex-wrap">
           <MenuItem 
-            name="Coffee" 
-            quantity="1" price ="1.5" 
+            name="Single Espresso" 
+            quantity="1" price ="1.50" 
             handleClick={addToCart}/>
           <MenuItem 
-            name="Matcha" 
-            quantity="1" price ="1.5" 
+            name="Single Espresso" 
+            quantity="1" price ="1.50" 
             handleClick={addToCart}/>
           <MenuItem 
-            name="Tea" 
-            quantity="1" price ="1.5" 
+            name="Single Espresso" 
+            quantity="1" price ="1.50" 
             handleClick={addToCart}/>
-          
+          <MenuItem 
+            name="Single Espresso" 
+            quantity="1" price ="1.50" 
+            handleClick={addToCart}/>
+          <MenuItem 
+            name="Single Espresso" 
+            quantity="1" price ="1.50" 
+            handleClick={addToCart}/>
+          <MenuItem 
+            name="Single Espresso" 
+            quantity="1" price ="1.50" 
+            handleClick={addToCart}/>
+          <MenuItem 
+            name="Single Espresso" 
+            quantity="1" price ="1.50" 
+            handleClick={addToCart}/>
+          <MenuItem 
+            name="Single Espresso" 
+            quantity="1" price ="1.50" 
+            handleClick={addToCart}/>
+          <MenuItem 
+            name="Single Espresso" 
+            quantity="1" price ="1.50" 
+            handleClick={addToCart}/>
+          <MenuItem 
+            name="Single Espresso" 
+            quantity="1" price ="1.50" 
+            handleClick={addToCart}/>
+          <MenuItem 
+            name="Single Espresso" 
+            quantity="1" price ="1.50" 
+            handleClick={addToCart}/>
+          <MenuItem 
+            name="Single Espresso" 
+            quantity="1" price ="1.50" 
+            handleClick={addToCart}/>
+          <MenuItem 
+            name="Single Espresso" 
+            quantity="1" price ="1.50" 
+            handleClick={addToCart}/>
+          <MenuItem 
+            name="Single Espresso" 
+            quantity="1" price ="1.50" 
+            handleClick={addToCart}/>
+          <MenuItem 
+            name="Single Espresso" 
+            quantity="1" price ="1.50" 
+            handleClick={addToCart}/>
+          <MenuItem 
+            name="Single Espresso" 
+            quantity="1" price ="1.50" 
+            handleClick={addToCart}/>
+          <MenuItem 
+            name="Single Espresso" 
+            quantity="1" price ="1.50" 
+            handleClick={addToCart}/>
+          <MenuItem 
+            name="Single Espresso" 
+            quantity="1" price ="1.50" 
+            handleClick={addToCart}/>
+          <MenuItem 
+            name="Single Espresso" 
+            quantity="1" price ="1.50" 
+            handleClick={addToCart}/>
+          <MenuItem 
+            name="Single Espresso" 
+            quantity="1" price ="1.50" 
+            handleClick={addToCart}/>
+
+        </div>
+        <div className='flex'>
+          dsfa
         </div>
         
-        <div>
-          <ul>
-            {LiveCart}
-          </ul>
-        </div>
       </div>
-    </>
+
   )
 }
 
