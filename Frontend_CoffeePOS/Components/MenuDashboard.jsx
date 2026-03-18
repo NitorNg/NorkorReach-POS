@@ -1,6 +1,7 @@
 import React from 'react'
 import MenuItem from './MenuItem'
 import Cart from './Cart'
+import Navbar from './Navbar'
 
 function MenuDashboard() {
 
@@ -12,8 +13,9 @@ function MenuDashboard() {
   }
   const LiveCart = cart.map((items, index) => <li  key={index}>{items.name} Qty:{items.quantity}$ Price:{items.price}$</li>)
   return (
-
-      <div className='flex justify-start content-center'>
+    <>
+      <Navbar/>
+      <div className='flex justify-start items-center'>
         <div className="flex justify-evenly content-evenly mt-20 w-330 h-180 flex-wrap">
           <MenuItem 
             name="Single Espresso" 
@@ -102,6 +104,7 @@ function MenuDashboard() {
         </div>
         
       </div>
+    </>
 
   )
 }
