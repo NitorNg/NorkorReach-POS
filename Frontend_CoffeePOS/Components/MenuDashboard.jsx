@@ -7,7 +7,6 @@ function MenuDashboard() {
 
   const [cart, setCart] = React.useState([])
   console.log(cart)
-  
 
   function addToCart (item){
     setCart(prevCart => [...prevCart, item])
@@ -29,14 +28,47 @@ function MenuDashboard() {
     {id:11 ,name: "Coffee", price:1.5, quantity:1},
     {id:12 ,name: "Coffee", price:1.5, quantity:1},
     {id:13 ,name: "Coffee", price:1.5, quantity:1},
-
+    
   ])
 
-  return (
-    <>
-      <Navbar/>
-      <div className='flex h-[calc(100vh-25px)]'>
+  const [isShown, setIsShown] = React.useState(false)
 
+  function toggleIsShown () {
+    setIsShown(isShown => !isShown)
+  }
+  function addItem () {
+    setIsShown(isShown => !isShown)
+  }
+
+  const [e, sete] = React.useState("")
+  function handleChange (a) {
+    console.log(a)
+  }
+  return (
+    <div>
+      <Navbar/>
+   
+    <div className='flex justify-center items-center fixed inset-0 bg-black/30'>
+      <div className='py-70 px-30 bg-white'>
+        <div>{e}</div>
+        <label>Item Name:
+
+        <input
+          className='border border-black'
+          name="name"
+          onChange={handleChange}
+
+        ></input>
+
+        </label>
+        
+      <button onClick={addItem}>Save</button>
+      </div>
+    </div>
+    
+
+      <div className='flex h-[calc(100vh-25px)]'>
+      
         <div className="flex-1 p-4 overflow-y-auto grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(230px,1fr))] content-start">
           {menuList.map(items => (
             <MenuItem
@@ -51,9 +83,12 @@ function MenuDashboard() {
         <div className='flex'>
           <Cart content={LiveCart}/>
         </div>
-        
+      
+        <div>
+          <button onClick={toggleIsShown}>Add</button>
+        </div>
       </div>
-    </>
+    </div>
 
   )
 }
