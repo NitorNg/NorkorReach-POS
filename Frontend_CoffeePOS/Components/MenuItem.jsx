@@ -14,6 +14,7 @@ function MenuItem(props) {
         name={props.name}
         onClick={() =>
           props.handleClick({
+            key:props.key,
             name: props.name,
             quantity: props.quantity,
             price: props.price,
