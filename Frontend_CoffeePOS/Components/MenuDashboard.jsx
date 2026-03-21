@@ -5,15 +5,9 @@ import Navbar from './Navbar'
 
 function MenuDashboard() {
 
+  const [item, setItem] = React.useState({name:"", price:""})
   const [cart, setCart] = React.useState([])
-  console.log(cart)
-
-  function addToCart (item){
-    setCart(prevCart => [...prevCart, item])
-  }
-  const LiveCart = cart.map((items, index) => <li  key={index}>{items.name} Qty:{items.quantity}$ Price:{items.price}$</li>)
-  console.log(LiveCart)
-
+  const [isShown, setIsShown] = React.useState(false)
   const [menuList, setMenuList] = React.useState([
     {id:1 ,name: "Coffee", price:1.5, quantity:1},
     {id:2 ,name: "Coffee", price:1.5, quantity:1},
@@ -23,49 +17,60 @@ function MenuDashboard() {
     {id:6 ,name: "Coffee", price:1.5, quantity:1},
     {id:7 ,name: "Coffee", price:1.5, quantity:1},
     {id:8 ,name: "Coffee", price:1.5, quantity:1},
-    {id:9 ,name: "Coffee", price:1.5, quantity:1},
-    {id:10 ,name: "Coffee", price:1.5, quantity:1},
-    {id:11 ,name: "Coffee", price:1.5, quantity:1},
-    {id:12 ,name: "Coffee", price:1.5, quantity:1},
-    {id:13 ,name: "Coffee", price:1.5, quantity:1},
+    
     
   ])
 
-  const [isShown, setIsShown] = React.useState(false)
+  console.log(cart)
+
+  function addToCart (item){
+    setCart(prevCart => [...prevCart, item])
+  }
+
+  const LiveCart = cart.map((items, index) => <li  key={index}>{items.name} Qty:{item.quantity}$ Price:{item.price}$</li>)
+  console.log(LiveCart)
 
   function toggleIsShown () {
     setIsShown(isShown => !isShown)
   }
-  function addItem () {
-    setIsShown(isShown => !isShown)
+  
+  function handleChange (a) {
+    setItem(prev => ({...prev, [a.target.name]: a.target.value}))
+    console.log(item)
   }
 
-  const [e, sete] = React.useState("")
-  function handleChange (a) {
-    console.log(a)
+  function handleSave () {
+      setIsShown(isShown => !isShown)
+      setMenuList(prev => ([...prev, {id:Date.now, name: item.name, price: item.price, quantity:1}]))
   }
+
   return (
     <div>
       <Navbar/>
-   
+    {isShown &&
     <div className='flex justify-center items-center fixed inset-0 bg-black/30'>
       <div className='py-70 px-30 bg-white'>
-        <div>{e}</div>
+        
         <label>Item Name:
-
         <input
           className='border border-black'
           name="name"
           onChange={handleChange}
-
         ></input>
+        </label>
 
+        <label>Price:
+        <input
+          className='border border-black'
+          name="price"
+          onChange={handleChange}
+        ></input>
         </label>
         
-      <button onClick={addItem}>Save</button>
+      <button onClick={handleSave}>Save</button>
       </div>
     </div>
-    
+    }
 
       <div className='flex h-[calc(100vh-25px)]'>
       
@@ -87,11 +92,11 @@ function MenuDashboard() {
         <div>
           <button onClick={toggleIsShown}>Add</button>
         </div>
+
       </div>
     </div>
 
   )
 }
-
 
 export default MenuDashboard
