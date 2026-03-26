@@ -21,7 +21,14 @@ function MenuDashboard() {
     
   ])
 
+  React.useEffect(() => {
+    async function grabData() {
+      const {data, error} = await supabase
+    }
+  })  
+
   console.log(cart)
+
 
   function addToCart (item){
     setCart(prevCart => [...prevCart, item])
