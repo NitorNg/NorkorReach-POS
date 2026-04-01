@@ -9,6 +9,7 @@ function MenuDashboard() {
   const [cart, setCart] = React.useState([]);
   const [isShown, setIsShown] = React.useState(false);
   const [menuList, setMenuList] = React.useState([]);
+  const [rerunGetData, setRerunGetData] = React.useState(false)
 
     React.useEffect(() => {
       async function getData () {
@@ -21,7 +22,7 @@ function MenuDashboard() {
 
       }
       getData()
-    }, [])
+    }, [rerunGetData])
   console.log(cart);
 
   function addToCart(item) {
@@ -44,12 +45,13 @@ function MenuDashboard() {
     console.log(item);
   }
 
-  function handleSave() {
+  async function handleSave() {
     setIsShown((isShown) => !isShown);
-    setMenuList((prev) => [
-      ...prev,
-      { id: Date.now, name: item.name, price: item.price, quantity: 1 },
-    ])};
+    await supabase
+  .from("products")
+  .insert({name: item.name, price: item.price,})
+  setRerunGetData(prevValue => !prevValue)
+};
 
   return (
     <div>
@@ -96,7 +98,7 @@ function MenuDashboard() {
         <div className="flex">
           <Cart content={LiveCart} />
         </div>
-
+        <button onClick={() => setRerunGetData(prev => !prev)}>Refresh</button>
         <div>
           <button onClick={toggleIsShown}>Add</button>
         </div>
