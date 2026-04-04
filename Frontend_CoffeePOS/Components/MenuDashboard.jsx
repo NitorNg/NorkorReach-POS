@@ -5,12 +5,15 @@ import Navbar from "./Navbar";
 import supabase from "../src/supabaseClient";
 
 function MenuDashboard() {
-  const [item, setItem] = React.useState({ name: "", price: "" });
+
+// USE STATE HOOKS 
+  const [item, setItem] = React.useState({ name: "", price: ""});
   const [cart, setCart] = React.useState([]);
   const [isShown, setIsShown] = React.useState(false);
   const [menuList, setMenuList] = React.useState([]);
   const [rerunGetData, setRerunGetData] = React.useState(false)
 
+// GET "PRODUCTS"
     React.useEffect(() => {
       async function getData () {
         const {data, error} = await supabase
@@ -25,23 +28,17 @@ function MenuDashboard() {
     }, [rerunGetData])
   console.log(cart);
 
+//BUTTON FUNCTIONS
   function addToCart(item) {
     setCart((prevCart) => [...prevCart, item]);
   }
-
-  const LiveCart = cart.map((items, index) => (
-    <li key={index}>
-      {items.name} Qty:{item.quantity}$ Price:{item.price}$
-    </li>
-  ));
-  console.log(LiveCart);
 
   function toggleIsShown() {
     setIsShown((isShown) => !isShown);
   }
 
   function handleChange(a) {
-    setItem((prev) => ({ ...prev, [a.target.name]: a.target.value }));
+    setItem((prev) => ({ ...prev, [a.target.name]: a.target.value, quantity: 1}));
     console.log(item);
   }
 
@@ -53,6 +50,13 @@ function MenuDashboard() {
   setRerunGetData(prevValue => !prevValue)
 };
 
+ const LiveCart = cart.map((items, index) => (
+    <li key={index}>
+      {items.name} Qty:{items.quantity} Price:{items.price}$
+    </li>
+  ));
+  console.log(LiveCart);
+  
   return (
     <div>
       <Navbar />
@@ -98,8 +102,9 @@ function MenuDashboard() {
         <div className="flex">
           <Cart content={LiveCart} />
         </div>
-        <button onClick={() => setRerunGetData(prev => !prev)}>Refresh</button>
+        
         <div>
+          <button onClick={() => setRerunGetData(prev => !prev)}>Refresh</button>
           <button onClick={toggleIsShown}>Add</button>
         </div>
       </div>
