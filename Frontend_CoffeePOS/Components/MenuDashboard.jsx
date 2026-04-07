@@ -31,6 +31,7 @@ function MenuDashboard() {
 //BUTTON FUNCTIONS
   function addToCart(item) {
     setCart((prevCart) => [...prevCart, item]);
+    console.log(item)
   }
 
   function toggleIsShown() {
@@ -39,27 +40,40 @@ function MenuDashboard() {
 
   function handleChange(a) {
     setItem((prev) => ({ ...prev, [a.target.name]: a.target.value, quantity: 1}));
-    console.log(item);
   }
+  console.log(item);
+// ASYNC BUTTON FUNCTIONS
 
   async function handleSave() {
-    setIsShown((isShown) => !isShown);
-    await supabase
+    const {data, error} = await supabase
   .from("products")
   .insert({name: item.name, price: item.price,})
-  setRerunGetData(prevValue => !prevValue)
-};
+  
+  if (error) {
+    console.error(error)
+    return;
+  }
 
- const LiveCart = cart.map((items, index) => (
-    <li key={index}>
+  setIsShown((isShown) => !isShown);
+  setRerunGetData(prevValue => !prevValue);
+};
+// LIVE CART 
+
+ const LiveCart = cart.map((items) => (
+    <li key={items.id}>
       {items.name} Qty:{items.quantity} Price:{items.price}$
     </li>
   ));
   console.log(LiveCart);
   
+// MAIN JSX
   return (
-    <div>
+    <div className="h-screen overflow-hidden flex flex-col">
       <Navbar />
+        <div className="flex items-center">
+          <button className="border border-black" onClick={() => setRerunGetData(prev => !prev)}>Refresh Menu List</button>
+          <button className="border border-black"onClick={toggleIsShown}>Add</button>
+        </div>
       {isShown && (
         <div className="flex justify-center items-center fixed inset-0 bg-black/30">
           <div className="py-70 px-30 bg-white">
@@ -86,11 +100,12 @@ function MenuDashboard() {
         </div>
       )}
 
-      <div className="flex h-[calc(100vh-25px)]">
+      <div className="flex flex-1 overflow-hidden">
         <div className="flex-1 p-4 overflow-y-auto grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(230px,1fr))] content-start">
           {menuList.map((items) => (
             <MenuItem
               key={items.id}
+              id={items.id}
               name={items.name}
               price={items.price}
               quantity={items.quantity}
@@ -103,10 +118,7 @@ function MenuDashboard() {
           <Cart content={LiveCart} />
         </div>
         
-        <div>
-          <button onClick={() => setRerunGetData(prev => !prev)}>Refresh</button>
-          <button onClick={toggleIsShown}>Add</button>
-        </div>
+      
       </div>
     </div>
   );
