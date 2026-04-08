@@ -7,6 +7,7 @@ import supabase from "../src/supabaseClient";
 function MenuDashboard() {
 
 // USE STATE HOOKS 
+  const [ActiveCategory, setActiveCategory] = React.useState("Coffee")
   const [item, setItem] = React.useState({ name: "", price: ""});
   const [cart, setCart] = React.useState([]);
   const [isShown, setIsShown] = React.useState(false);
@@ -19,19 +20,18 @@ function MenuDashboard() {
         const {data, error} = await supabase
         .from('products')
         .select('*')
-        console.log(data)
         console.log(error)
-        setMenuList(data.map(data => ({id: data.id, name: data.name, price: data.price, quantity: 1})))
+        setMenuList(data.map(data => ({id: data.id, name: data.name, price: data.price, quantity: 1, category:data.category_id})))
 
       }
       getData()
     }, [rerunGetData])
   console.log(cart);
 
+  console.log(menuList)
 //BUTTON FUNCTIONS
   function addToCart(item) {
     setCart((prevCart) => [...prevCart, item]);
-    console.log(item)
   }
 
   function toggleIsShown() {
@@ -47,7 +47,7 @@ function MenuDashboard() {
   async function handleSave() {
     const {data, error} = await supabase
   .from("products")
-  .insert({name: item.name, price: item.price,})
+  .insert({name: item.name, price: item.price, category_id:item.category_id})
   
   if (error) {
     console.error(error)
@@ -93,6 +93,21 @@ function MenuDashboard() {
                 name="price"
                 onChange={handleChange}
               ></input>
+            </label>
+
+            <label>
+              Category:
+              <select
+                className="border border-black"
+                name="category_id"
+                onChange={handleChange}
+                required>
+                  <option value="5e44b1ea-db10-45e8-93af-ed6a14b34996">Coffee</option>
+                  <option value="1404b491-2b11-4c7c-b494-cb99806b2180">Matcha</option>
+                  <option value="3823ac5e-7927-4b07-b334-6ec61c48352c">Smoothies</option>
+                  <option value="b2541087-f59c-4c8b-9678-5218102407a8">Tea</option>
+                  <option value="8a82cafe-6b26-4da7-98e4-67566aa49e25">Soda</option>
+              </select>
             </label>
 
             <button onClick={handleSave}>Save</button>
