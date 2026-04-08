@@ -70,9 +70,16 @@ function MenuDashboard() {
   return (
     <div className="h-screen overflow-hidden flex flex-col">
       <Navbar />
-        <div className="flex items-center">
+        <div className="flex items-center gap-2">
           <button className="border border-black" onClick={() => setRerunGetData(prev => !prev)}>Refresh Menu List</button>
           <button className="border border-black"onClick={toggleIsShown}>Add</button>
+
+          <button className="border-b border-black" onClick={() => setActiveCategory("Coffee")}>Coffee</button>
+          <button className="border-b border-black" onClick={() => setActiveCategory("Matcha")}>Matcha</button>
+          <button className="border-b border-black" onClick={() => setActiveCategory("Smoothie")}>Smoothie</button>
+          <button className="border-b border-black" onClick={() => setActiveCategory("Tea")}>Tea</button>
+          <button className="border-b border-black" onClick={() => setActiveCategory("Soda")}>Soda</button>
+
         </div>
       {isShown && (
         <div className="flex justify-center items-center fixed inset-0 bg-black/30">
