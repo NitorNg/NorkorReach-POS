@@ -3,6 +3,7 @@ import MenuItem from "./MenuItem";
 import Cart from "./Cart";
 import Navbar from "./Navbar";
 import supabase from "../src/supabaseClient";
+import { RxExit } from "react-icons/rx";
 
 function MenuDashboard() {
 
@@ -21,14 +22,13 @@ function MenuDashboard() {
         .from('products')
         .select('*')
         console.log(error)
-        setMenuList(data.map(data => ({id: data.id, name: data.name, price: data.price, quantity: 1, category:data.category_id})))
+        setMenuList(data.map(data => ({id: data.id, name: data.name, price: data.price, quantity: 1, category_id:data.category_id})))
 
       }
       getData()
     }, [rerunGetData])
-  console.log(cart);
-
-  console.log(menuList)
+  console.log("cart:", cart);
+  console.log("Menu List:", menuList)
 //BUTTON FUNCTIONS
   function addToCart(item) {
     setCart((prevCart) => [...prevCart, item]);
@@ -60,12 +60,53 @@ function MenuDashboard() {
 // LIVE CART 
 
  const LiveCart = cart.map((items) => (
-    <li key={items.id}>
+    <ol key={items.id}>
       {items.name} Qty:{items.quantity} Price:{items.price}$
-    </li>
-  ));
-  console.log(LiveCart);
+    </ol>
+    
+  ))
   
+ const sum = cart.reduce((acc, curr) => acc + curr.price, 0);
+  console.log(LiveCart);
+  console.log("Total Sum:", sum)
+
+
+let categoryShown = "menuItems"
+if (ActiveCategory === "Coffee") {
+  categoryShown = menuList.filter((item) => {
+     return item.category_id === "5e44b1ea-db10-45e8-93af-ed6a14b34996"
+     
+  })
+  }
+  else if (ActiveCategory === "Matcha") {
+    categoryShown = menuList.filter((item) => {
+      return item.category_id === "1404b491-2b11-4c7c-b494-cb99806b2180"
+    })
+  }
+  else if (ActiveCategory === "Soda") {
+    categoryShown = menuList.filter((item) => {
+      return item.category_id === "8a82cafe-6b26-4da7-98e4-67566aa49e25"
+    })
+  }
+  else if (ActiveCategory === "Smoothie") {
+    categoryShown = menuList.filter((item) => {
+      return item.category_id === "3823ac5e-7927-4b07-b334-6ec61c48352c"
+    })
+  }
+  else if (ActiveCategory === "Tea") {
+    categoryShown = menuList.filter((item) => {
+      return item.category_id === "b2541087-f59c-4c8b-9678-5218102407a8"
+    })
+  }
+console.log("categoryshown:", categoryShown)
+
+const menuItems = categoryShown.map((item) => {
+  return <MenuItem key={item.id}
+  name={item.name}
+  price={item.price}
+  id={item.id}
+  quantity={item.quantity}/>
+})
 // MAIN JSX
   return (
     <div className="h-screen overflow-hidden flex flex-col">
@@ -81,9 +122,15 @@ function MenuDashboard() {
           <button className="border-b border-black" onClick={() => setActiveCategory("Soda")}>Soda</button>
 
         </div>
+
+{/* MODAL FOR ADDING ITEMS */}
+
       {isShown && (
+
         <div className="flex justify-center items-center fixed inset-0 bg-black/30">
           <div className="py-70 px-30 bg-white">
+          <button className="" onClick={toggleIsShown}> <RxExit/> </button>
+
             <label>
               Item Name:
               <input
@@ -124,22 +171,12 @@ function MenuDashboard() {
 
       <div className="flex flex-1 overflow-hidden">
         <div className="flex-1 p-4 overflow-y-auto grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(230px,1fr))] content-start">
-          {menuList.map((items) => (
-            <MenuItem
-              key={items.id}
-              id={items.id}
-              name={items.name}
-              price={items.price}
-              quantity={items.quantity}
-              handleClick={addToCart}
-            />
-          ))}
+          {menuItems}
         </div>
 
         <div className="flex">
-          <Cart content={LiveCart} />
+          <Cart content={LiveCart} sum={sum} />
         </div>
-        
       
       </div>
     </div>

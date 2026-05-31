@@ -7,6 +7,8 @@ function Cart(props) {
       <IoCartSharp />
       Current Cart
       {props.content}
+
+      Total: {props.sum}$
     </div>
   )
 }
