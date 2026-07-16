@@ -31,8 +31,12 @@ function MenuDashboard() {
   console.log("Menu List:", menuList)
 //BUTTON FUNCTIONS
   function addToCart(item) {
-    setCart((prevCart) => [...prevCart, item]);
+    if (cart.find((cartItem) => cartItem.id == item.id)) {
+    setCart((prevCart) => prevCart.map((cartItem) => cartItem.id == item.id ? {...cartItem, quantity: cartItem.quantity + 1} : cartItem  ))
+  } else {
+    setCart((prevCart) => [...prevCart, item])
   }
+}
 
   function toggleIsShown() {
     setIsShown((isShown) => !isShown);
@@ -66,9 +70,17 @@ function MenuDashboard() {
     
   ))
   
- const sum = cart.reduce((acc, curr) => acc + curr.price, 0);
+ const sum = cart.reduce((acc, curr) => acc + curr.price * curr.quantity, 0);
   console.log(LiveCart);
   console.log("Total Sum:", sum)
+
+async function sendCart () {
+  const {data, error} = await supabase
+  .from('orders')
+  .insert({name: cart.name, price: cart.price,quantity: cart.quantity, id: cart.id, category_id: cart.category_id})
+
+  setCart([])
+}
 
 
 let categoryShown = "menuItems"
@@ -105,8 +117,10 @@ const menuItems = categoryShown.map((item) => {
   name={item.name}
   price={item.price}
   id={item.id}
-  quantity={item.quantity}/>
+  quantity={item.quantity}
+  handleClick={addToCart}/>
 })
+
 // MAIN JSX
   return (
     <div className="h-screen overflow-hidden flex flex-col">
@@ -175,7 +189,7 @@ const menuItems = categoryShown.map((item) => {
         </div>
 
         <div className="flex">
-          <Cart content={LiveCart} sum={sum} />
+          <Cart content={LiveCart} sum={sum} handleClick={handleSave}/>
         </div>
       
       </div>
