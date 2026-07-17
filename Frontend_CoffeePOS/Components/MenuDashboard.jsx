@@ -11,11 +11,20 @@ function MenuDashboard() {
   const [ActiveCategory, setActiveCategory] = React.useState("Coffee")
   const [item, setItem] = React.useState({ name: "", price: ""});
   const [cart, setCart] = React.useState([]);
-  const [isShown, setIsShown] = React.useState(false);
+  const [modalIsShown, setModalIsShown] = React.useState(false);
   const [menuList, setMenuList] = React.useState([]);
   const [rerunGetData, setRerunGetData] = React.useState(false)
+  const [orderSuccess, setOrderSuccess] = React.useState(false)
 
 // GET "PRODUCTS"
+
+    React.useEffect(() => {
+      if (orderSuccess) {
+        const timer = setTimeout(() => {setOrderSuccess(orderSuccess => !orderSuccess)}, 3000)
+
+        return () => clearTimeout(timer)
+      }
+    }, [orderSuccess])
     React.useEffect(() => {
       async function getData () {
         const {data, error} = await supabase
@@ -38,8 +47,8 @@ function MenuDashboard() {
   }
 }
 
-  function toggleIsShown() {
-    setIsShown((isShown) => !isShown);
+  function toggleModalIsShown() {
+    setModalIsShown((ModalisShown) => !ModalisShown);
   }
 
   function handleChange(a) {
@@ -58,7 +67,7 @@ function MenuDashboard() {
     return;
   }
 
-  setIsShown((isShown) => !isShown);
+  setModalIsShown((ModalisShown) => !ModalisShown);
   setRerunGetData(prevValue => !prevValue);
 };
 // LIVE CART 
@@ -75,11 +84,38 @@ function MenuDashboard() {
   console.log("Total Sum:", sum)
 
 async function sendCart () {
-  const {data, error} = await supabase
+  const {data : orderData, error : orderError} = await supabase
   .from('orders')
-  .insert({name: cart.name, price: cart.price,quantity: cart.quantity, id: cart.id, category_id: cart.category_id})
+  .insert({total: sum})
+  .select()
+  .single()
 
-  setCart([])
+  if(orderError) {
+    console.log(error)
+  }
+  
+  const orderId = orderData.order_id 
+  console.log(orderId)
+
+  const { error: itemsError} = await supabase
+  .from('order_items')
+  .insert(
+    cart.map(items => ({
+      order_id: orderId,
+      product_id: items.id,
+      name: items.name,
+      price: items.price,
+      quantity: items.quantity,
+
+    }))
+  );
+
+  if (itemsError) {
+    console.log(itemsError)
+  }
+setCart([])
+setOrderSuccess((orderSuccess) => !orderSuccess)
+  
 }
 
 
@@ -127,7 +163,7 @@ const menuItems = categoryShown.map((item) => {
       <Navbar />
         <div className="flex items-center gap-2">
           <button className="border border-black" onClick={() => setRerunGetData(prev => !prev)}>Refresh Menu List</button>
-          <button className="border border-black"onClick={toggleIsShown}>Add</button>
+          <button className="border border-black"onClick={toggleModalIsShown}>Add</button>
 
           <button className="border-b border-black" onClick={() => setActiveCategory("Coffee")}>Coffee</button>
           <button className="border-b border-black" onClick={() => setActiveCategory("Matcha")}>Matcha</button>
@@ -139,7 +175,7 @@ const menuItems = categoryShown.map((item) => {
 
 {/* MODAL FOR ADDING ITEMS */}
 
-      {isShown && (
+      {modalIsShown && (
 
         <div className="flex justify-center items-center fixed inset-0 bg-black/30">
           <div className="py-70 px-30 bg-white">
@@ -189,7 +225,7 @@ const menuItems = categoryShown.map((item) => {
         </div>
 
         <div className="flex">
-          <Cart content={LiveCart} sum={sum} handleClick={handleSave}/>
+          <Cart content={LiveCart} sum={sum} handleClick={sendCart} orderSuccess={orderSuccess}/>
         </div>
       
       </div>
