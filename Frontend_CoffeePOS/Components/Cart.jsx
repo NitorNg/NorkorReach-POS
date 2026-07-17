@@ -10,7 +10,13 @@ function Cart(props) {
 
       Total: {props.sum}$
 
-      <button classname="border-solid border-2" onClick={props.handleClick}>Confirm</button>
+      {props.orderSuccess ? "" :
+    <div>
+      <button classname="border-solid border-2" onClick={props.handleConfirm}>Confirm</button>
+      <button classname="border-solid border-2" onClick={props.handleClear}>Clear</button>
+    </div>
+      }
+
       {props.orderSuccess ? <div>Order Successful!</div> : ""}
     </div>
   )

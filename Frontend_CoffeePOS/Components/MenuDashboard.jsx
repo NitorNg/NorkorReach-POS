@@ -54,6 +54,10 @@ function MenuDashboard() {
   function handleChange(a) {
     setItem((prev) => ({ ...prev, [a.target.name]: a.target.value, quantity: 1}));
   }
+
+  function handleClear () {
+    setCart([])
+  }
   console.log(item);
 // ASYNC BUTTON FUNCTIONS
 
@@ -84,6 +88,7 @@ function MenuDashboard() {
   console.log("Total Sum:", sum)
 
 async function sendCart () {
+  if (cart.length > 0) {
   const {data : orderData, error : orderError} = await supabase
   .from('orders')
   .insert({total: sum})
@@ -113,11 +118,13 @@ async function sendCart () {
   if (itemsError) {
     console.log(itemsError)
   }
-setCart([])
-setOrderSuccess((orderSuccess) => !orderSuccess)
+  setCart([])
+  setOrderSuccess((orderSuccess) => !orderSuccess)
   
+} else {
+  console.log("No Items")
 }
-
+}
 
 let categoryShown = "menuItems"
 if (ActiveCategory === "Coffee") {
@@ -225,7 +232,7 @@ const menuItems = categoryShown.map((item) => {
         </div>
 
         <div className="flex">
-          <Cart content={LiveCart} sum={sum} handleClick={sendCart} orderSuccess={orderSuccess}/>
+          <Cart content={LiveCart} sum={sum} handleConfirm={sendCart} orderSuccess={orderSuccess} handleClear={handleClear}/>
         </div>
       
       </div>
