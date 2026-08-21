@@ -44,7 +44,7 @@ function useCart () {
     }
     
     const orderId = orderData.order_id 
-    console.log(orderId)
+    
   
     const { error: itemsError} = await supabase
     .from('order_items')

@@ -2,9 +2,9 @@ import React from 'react'
 
 function Navbar() {
   return (
-    <div className='flex flex-col w-full h-25 mx-auto'>
+    <div className='bg-[#FCF9F8]'>
         Order_____Order History______Inventory    
-        <hr className="w-1/2 mx-auto mt-auto border-black" />
+
     </div>
   )
 }

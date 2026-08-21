@@ -2,7 +2,7 @@ import React from "react";
 
 function MenuItem(props) {
   return (
-  <div className="flex flex-col justify-between w-auto h-45 border border-black rounded-lg p-3">
+  <div className="`flex flex-col justify-between w-auto h-45 border border-black rounded-lg p-3`">
     <div className="flex justify-between">
       <span>{props.name}</span>
       <span>${props.price}</span>

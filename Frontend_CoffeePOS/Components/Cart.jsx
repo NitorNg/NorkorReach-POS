@@ -11,7 +11,7 @@ function Cart(props) {
   ))
 
   return (
-    <div className='border border-black p-4 w-100 rounded-md'>
+    <div className='border border-black p-2 w-100 bg-[#FCF9F8]'>
       <IoCartSharp />
       <p className="pl-4">Current Cart</p>
       {LiveCart}
