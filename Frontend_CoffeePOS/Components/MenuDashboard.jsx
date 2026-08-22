@@ -14,7 +14,7 @@ function MenuDashboard() {
   const [modalIsShown, setModalIsShown] = React.useState(false);
 
 // CUSTOM HOOKS
-  const {cart, orderSuccess, sum, handleClear, addToCart, sendCart} = useCart()
+  const {cart, orderSuccess, sum, handleClear, addToCart, sendCart, addQuantity, removeQuantity} = useCart()
   const {menuList, refetch} = useMenuItems()
 
 //
@@ -29,7 +29,7 @@ const CATEGORY_ID = {
 const categoryShown = menuList.filter(items => 
   items.category_id === CATEGORY_ID[ActiveCategory])
 // 
-
+console.log(cart)
 const menuItems = categoryShown.map((item) => {
   return <MenuItem key={item.id}
   name={item.name}
@@ -51,22 +51,23 @@ function handleItemSaved () {
   return (
     <div className="h-screen overflow-hidden flex flex-row-reverse justify-between">
  {/* Cart DIV */}
-        <div className="flex w-1/4 "> 
-            <Cart cart={cart} sum={sum} handleConfirm={sendCart} orderSuccess={orderSuccess} handleClear={handleClear}/> 
+        <div className="flex w-400/1280 border border-gray-200"> 
+            <Cart cart={cart} sum={sum} handleConfirm={sendCart} orderSuccess={orderSuccess} handleClear={handleClear} onAdd={addQuantity} onRemove={removeQuantity}/> 
         </div>
 
-      <div className="flex flex-col justify-between w-full ">
-
-        <div className="flex w-full h-10">
-          <Navbar/>
-        </div>
-
-        <div className="flex overflow-hidden border w-full">
-          <div className="p-4 overflow-y-auto grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(230px,1fr))] content-start bg-[#FCF9F8] w-full">
-              {menuItems}
-              <button className="border border-black"onClick={toggleModalIsShown}>Add</button>
+      <div className="flex flex-1 flex-col w-full border border-gray-200">
+          <div className="flex border border border-gray-200 w-full h-14 bg-[#FCF9F8]">
+            <Navbar 
+            onCategoryChange={setActiveCategory}
+            onRefetch={() => refetch()}
+            activeCategory={ActiveCategory}/>
           </div>
-        </div>
+
+          <div className="flex flex-1 overflow-hidden border border-gray-200">
+            <div className="p-4 overflow-y-auto grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(170px,1fr))] content-start bg-[#FCF9F8] w-full">
+                {menuItems}
+            </div>
+      </div>
 
 
       </div>

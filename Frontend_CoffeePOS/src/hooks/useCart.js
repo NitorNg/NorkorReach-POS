@@ -20,6 +20,16 @@ function useCart () {
     setCart([])
   }
 
+  function addQuantity (itemId) {
+    setCart((prevCart) => prevCart.map((cartItem) => 
+    cartItem.id === itemId ? {...cartItem, quantity: cartItem.quantity + 1} : cartItem))
+  }
+
+  function removeQuantity (itemId) {
+    setCart((prevCart) => prevCart.map((cartItem) => 
+    cartItem.id === itemId ? {...cartItem, quantity: Math.max(cartItem.quantity - 1, 1)} : cartItem))
+  }
+
   function addToCart(item) {
     if (cart.find((cartItem) => cartItem.id == item.id)) {
     setCart((prevCart) => prevCart.map((cartItem) => cartItem.id == item.id ? {...cartItem, quantity: cartItem.quantity + 1} : cartItem  ))
@@ -77,6 +87,8 @@ function useCart () {
     handleClear,
     addToCart,
     sendCart,
+    addQuantity,
+    removeQuantity,
   }
 }
 
