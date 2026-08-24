@@ -1,20 +1,28 @@
 import React from 'react'
 import { MdDelete } from "react-icons/md";
-import { AiFillPlusCircle } from "react-icons/ai";
-import { TiDelete } from "react-icons/ti";
-
-
+import { AiOutlineMinus } from "react-icons/ai";
+import { AiOutlinePlus } from "react-icons/ai";
+import { RxCross2 } from "react-icons/rx";
 
 function Cart(props) {
-
   const LiveCart = props.cart.map((items) => (
-    <div key={items.id} className='content-start p-4 border-b border-gray-200'>
-      <ol>
-        {items.name} Qty:{items.quantity} Price:{items.price}$
-        <br></br>
-        <button className='text-2xl' onClick={() =>props.onAdd(items.id)}><AiFillPlusCircle/></button>
-        <button className='text-4xl' onClick={ () => props.onRemove(items.id)}><TiDelete/></button>
-      </ol>
+    <div key={items.id} className='p-4 border-b border-gray-200'>
+      <div className='flex justify-between'>
+        <div className='pb-5'>
+          {items.name}
+        </div>
+        <div>
+          ${items.price}
+        </div>
+      </div>
+
+        <div className='flex justify-around content-center text-gray-400 border w-20 rounded-2xl h-7'>
+          <button className='text-sm'onClick={() =>props.onAdd(items.id)}><AiOutlinePlus /></button>
+          <div className='text-gray-500'>{items.quantity}</div>
+          <button className='text-md' onClick={ () => props.onRemove(items.id)}><AiOutlineMinus /></button>
+        </div>
+        
+
     </div>
   ))
 
@@ -30,14 +38,14 @@ function Cart(props) {
         {LiveCart}
       </div>
 
-      <div>
-        <p className='pl-4'>Subtotal:{props.sum}$</p>
+      <div className='flex justify-between items-center w-80 h-20 mr-auto'>
+        <div className='pl-4 text-2xl text-gray-800'>Total ${props.sum}</div>
 
         {props.orderSuccess ? "" :
         <div className="space-x-2">
-          <button className="" onClick={props.handleConfirm}>Confirm</button>
-        </div>
-        }
+          <button className="border border-gray-500 rounded-lg w-20 h-10" onClick={props.handleConfirm}>Confirm</button>
+        </div>}
+
       </div>
 
       {props.orderSuccess ? <div>Order Successful!</div> : ""}

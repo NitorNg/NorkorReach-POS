@@ -2,7 +2,6 @@ import React, { useEffect } from "react";
 import MenuItem from "./MenuItem";
 import Cart from "./Cart";
 import Navbar from "./Navbar";
-
 import useCart from "../src/hooks/useCart";
 import AddItemModal from "./AddItemModal";
 import useMenuItems from "../src/hooks/useMenuItems";

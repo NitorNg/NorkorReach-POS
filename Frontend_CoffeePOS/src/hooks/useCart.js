@@ -27,7 +27,8 @@ function useCart () {
 
   function removeQuantity (itemId) {
     setCart((prevCart) => prevCart.map((cartItem) => 
-    cartItem.id === itemId ? {...cartItem, quantity: Math.max(cartItem.quantity - 1, 1)} : cartItem))
+    cartItem.id === itemId ? {...cartItem, quantity: cartItem.quantity - 1,} : cartItem))
+
   }
 
   function addToCart(item) {
@@ -40,6 +41,12 @@ function useCart () {
 
  const sum = cart.reduce((acc, curr) => acc + curr.price * curr.quantity, 0);
   console.log("Total Sum:", sum)
+
+  let index = cart.findIndex((item) => item.quantity === 0)
+    console.log(`index: ${index}`)
+    if (index !== -1) {
+      cart.splice(index, 1)
+    }
 
   async function sendCart () {
     if (cart.length > 0) {

@@ -13,7 +13,7 @@ function Navbar({activeCategory, onCategoryChange, onRefetch}) {
           <button 
           key={category} 
           onClick={() => onCategoryChange(category)}
-          className={` ${ category === activeCategory ? "border-b" : ""} border-black`}> 
+          className={` ${category === activeCategory ? "border-b" : ""} border-black`}> 
             {category}
           </button>
       ))}
