@@ -4,7 +4,7 @@ import MenuItems from "../Components/MenuItem";
 import "./index.css";
 import MenuDashboard from "../Components/MenuDashboard";
 
-function MainDashboard(props) {
+function OrderDashboard(props) {
   return (
     <div>
       <MenuDashboard />
@@ -12,4 +12,4 @@ function MainDashboard(props) {
   );
 }
 
-export default MainDashboard;
+export default OrderDashboard;

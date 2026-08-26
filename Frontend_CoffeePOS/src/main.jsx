@@ -1,10 +1,19 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
-import MainDashboard from './MainDashboard'
+import OrderDashboard from './orderDashboard'
+import { createBrowserRouter, RouterProvider } from 'react-router-dom'
+import OrderHistory from '../Components/OrderHistory'
+import Inventory from '../Components/Inventory'
+
+const router = createBrowserRouter([
+  {path: "/order", element: <OrderDashboard/>},
+  {path: "/history", element: <OrderHistory/>},
+  {path: "/inventory", element: <Inventory/>}
+])
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <MainDashboard/>
+    <RouterProvider router={router}/>
   </StrictMode>,
 )

@@ -25,7 +25,6 @@ export default function AddItemModal (props) {
     setItem((prev) => ({ ...prev, [a.target.name]: a.target.value, quantity: 1}));
   }
 
-
 return (
 
         <div className="flex justify-center items-center fixed inset-0 bg-black/30">
