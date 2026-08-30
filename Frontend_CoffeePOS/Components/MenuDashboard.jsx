@@ -35,7 +35,8 @@ const menuItems = categoryShown.map((item) => {
   price={item.price}
   id={item.id}
   quantity={item.quantity}
-  handleClick={addToCart}/>
+  handleQuickAdd={addToCart}
+  handleAddSugar={addToCart}/>
 })
 
 function toggleModalIsShown() {
@@ -49,13 +50,13 @@ function handleItemSaved () {
 // MAIN JSX
   return (
     <div className="h-screen overflow-hidden flex flex-row-reverse justify-between">
- {/* Cart DIV */}
-        <div className="flex w-400/1280 border border-gray-200"> 
+    { /* Cart DIV */}
+        <div className="flex w-auto"> 
             <Cart cart={cart} sum={sum} handleConfirm={sendCart} orderSuccess={orderSuccess} handleClear={handleClear} onAdd={addQuantity} onRemove={removeQuantity}/> 
         </div>
 
-      <div className="flex flex-1 flex-col w-full border border-gray-200">
-          <div className="flex border border border-gray-200 w-full h-14 bg-[#FCF9F8]">
+      <div className="flex flex-1 flex-col border border-gray-200">
+          <div className="flex border border border-gray-200 w-auto h-14 bg-[#FCF9F8]">
             <Navbar 
             onCategoryChange={setActiveCategory}
             onRefetch={() => refetch()}
