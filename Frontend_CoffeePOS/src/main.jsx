@@ -6,6 +6,7 @@ import Layout from '../Components/Layout'
 import OrderHistory from '../Components/OrderHistory'
 import Inventory from '../Components/Inventory'
 import { createBrowserRouter, RouterProvider } from 'react-router-dom'
+
 const router = createBrowserRouter([
   {path: "/", element: <Layout/>,
    children: [

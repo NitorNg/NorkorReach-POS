@@ -31,7 +31,7 @@ function MenuItem(props) {
   <div className="`flex flex-col justify-between w-44 h-76 border border-gray-200 rounded-lg p-3`">
       
         {sugarIsShown && 
-        <div className="fixed bg-[#FCF9F8] w-44 h-76 flex flex-col border">
+        <div className="fixed bg-[#FCF9F8] w-44 h-76 flex flex-col border z-30">
           <div className="border-b pb-5">Sugar</div>
           <div>
             <form className="flex flex-col" onSubmit={handleAddSugar}>

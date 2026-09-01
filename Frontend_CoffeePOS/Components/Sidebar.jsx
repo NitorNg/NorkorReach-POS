@@ -10,16 +10,16 @@ export default function Sidebar(props) {
   const location = useLocation()
 
   return (
-    <div className='flex justify-start items-center bg-black/15 inset-0 fixed'>
+    <div className='flex justify-start items-center bg-black/15 inset-0 fixed z-50'>
       <div className='flex flex-col justify-between mb-auto bg-[#F6F3F2] h-screen rounded-sm'>
 
         <div className='flex flex-col w-70 justify-around'>
           <button className='' onClick={props.onClose}><GiHamburgerMenu/></button>
 
           <div className='flex flex-col content-center justify-between w-64 h-30 self-center mt-30 gap-1'>
-              <Link to={"/"} name="order" className= {`text-sm h-12 rounded-lg flex pl-5 justify-start items-center ${location.pathname === "/" ? "bg-[#964824] text-white" : ''}`}>Order</Link>
+              <Link to={"/"} name="order" className= {`text-sm h-12 rounded-lg flex pl-5 justify-start items-center ${location.pathname === "/" ? "bg-[#964824] text-white" : ''}`}> Order</Link>
               <Link to={"/history"} name="orderHistory" className= {`text-sm h-12 rounded-lg flex pl-5 justify-start items-center ${location.pathname === "/history" ? "bg-[#964824] text-white" : ''}`}>Order History</Link>
-              <Link to={"/inventory"} name="inventoryTab" className= {`text-sm h-12 rounded-lg flex pl-5 justify-start items-center ${location.pathname === "/inventory" ? "bg-[#964824] text-white" : ''}`}>Inventory</Link>
+              <Link to={"/inventory"} name="inventoryTab" className= {`text-sm h-12 rounded-lg flex pl-5 justify-start items-center ${location.pathname === "/inventory" ? "bg-[#964824] text-white" : ''}`}> Inventory</Link>
           </div>
         </div>
 

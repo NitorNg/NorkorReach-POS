@@ -32,7 +32,7 @@ function useCart () {
   }
 
   function addToCart(item) {
-    if (cart.find((cartItem) => cartItem.id == item.id)) {
+    if (cart.find((cartItem) => cartItem.id == item.id && cartItem.sugar == item.sugar)){
     setCart((prevCart) => prevCart.map((cartItem) => cartItem.id == item.id ? {...cartItem, quantity: cartItem.quantity + 1} : cartItem  ))
   } else {
     setCart((prevCart) => [...prevCart, item])
@@ -48,11 +48,18 @@ function useCart () {
       cart.splice(index, 1)
     }
 
+    const orderItems = cart.map ((item) => ({
+      name: item.name,
+      sugar: item.sugar,
+      quantity: item.quantity,
+      price: item.price,
+}))
+
   async function sendCart () {
     if (cart.length > 0) {
     const {data : orderData, error : orderError} = await supabase
     .from('orders')
-    .insert({total: sum})
+    .insert({items: orderItems ,total: sum,})
     .select()
     .single()
   
