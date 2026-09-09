@@ -20,56 +20,48 @@ function useCart () {
     setCart([])
   }
 
-  function addQuantity (itemId) {
+  function addQuantity (item) {
     setCart((prevCart) => prevCart.map((cartItem) => 
-    cartItem.id === itemId ? {...cartItem, quantity: cartItem.quantity + 1} : cartItem))
+    (cartItem.id === item.id && cartItem.sugar === item.sugar) ? {...cartItem, quantity: cartItem.quantity + 1} : cartItem))
   }
 
-  function removeQuantity (itemId) {
+  function removeQuantity (item) {
     setCart((prevCart) => prevCart.map((cartItem) => 
-    cartItem.id === itemId ? {...cartItem, quantity: cartItem.quantity - 1,} : cartItem))
+    (cartItem.id === item.id && cartItem.sugar === item.sugar) ? {...cartItem, quantity: cartItem.quantity - 1,} : cartItem))
 
   }
 
   function addToCart(item) {
-    if (cart.find((cartItem) => cartItem.id == item.id && cartItem.sugar == item.sugar)){
-    setCart((prevCart) => prevCart.map((cartItem) => cartItem.id == item.id ? {...cartItem, quantity: cartItem.quantity + 1} : cartItem  ))
-  } else {
-    setCart((prevCart) => [...prevCart, item])
-  }
-}
-
- const sum = cart.reduce((acc, curr) => acc + curr.price * curr.quantity, 0);
-  console.log("Total Sum:", sum)
-
-  let index = cart.findIndex((item) => item.quantity === 0)
+    if (cart.find((cartItem) => cartItem.id === item.id && cartItem.sugar === item.sugar)){
+    setCart((prevCart) => prevCart.map((cartItem) => (cartItem.id === item.id && cartItem.sugar === item.sugar) ? {...cartItem, quantity: cartItem.quantity + 1} : cartItem  ))
+  } else {     
+    setCart((prevCart) => [...prevCart, item])     
+  }     
+}     
+     
+ const sum = cart.reduce((acc, curr) => acc + curr.price * curr.quantity, 0);     
+  console.log("Total Sum:", sum)     
+     
+  let index = cart.findIndex((item) => item.quantity === 0)     
     console.log(`index: ${index}`)
     if (index !== -1) {
       cart.splice(index, 1)
     }
 
-    const orderItems = cart.map ((item) => ({
-      name: item.name,
-      sugar: item.sugar,
-      quantity: item.quantity,
-      price: item.price,
-}))
-
   async function sendCart () {
     if (cart.length > 0) {
     const {data : orderData, error : orderError} = await supabase
     .from('orders')
-    .insert({items: orderItems ,total: sum,})
+    .insert({total: sum})
     .select()
     .single()
   
     if(orderError) {
-      console.log(error)
+      console.log(orderError)
     }
     
     const orderId = orderData.order_id 
     
-  
     const { error: itemsError} = await supabase
     .from('order_items')
     .insert(
@@ -79,6 +71,7 @@ function useCart () {
         name: items.name,
         price: items.price,
         quantity: items.quantity,
+        sugar: items.sugar,
   
       }))
     );

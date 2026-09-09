@@ -18,9 +18,9 @@ function Cart(props) {
       </div>
 
         <div className='flex justify-around content-center text-gray-400 border w-20 rounded-2xl h-7'>
-          <button className='text-sm'onClick={() =>props.onAdd(items.id)}><AiOutlinePlus /></button>
+          <button className='text-sm'onClick={() =>props.onAdd(items)}><AiOutlinePlus /></button>
           <div className='text-gray-500'>{items.quantity}</div>
-          <button className='text-md' onClick={ () => props.onRemove(items.id)}><AiOutlineMinus /></button>
+          <button className='text-md' onClick={ () => props.onRemove(items)}><AiOutlineMinus /></button>
         </div>
         
 
