@@ -1,5 +1,6 @@
 import React from "react";
 import { CiCirclePlus } from "react-icons/ci";
+import { IoIosReturnLeft } from "react-icons/io";
 
 function MenuItem(props) {
   const [sugarIsShown, setSugarIsShown] = React.useState(false)
@@ -28,15 +29,18 @@ function MenuItem(props) {
   }
 
   return (
-  <div className="`flex flex-col justify-between w-44 h-76 border border-gray-200 rounded-lg p-3`">
+  <div className="`flex flex-col justify-between max-w-xl h-76 border border-gray-200 rounded-lg p-3`">
       
         {sugarIsShown && 
-        <div className="fixed bg-[#FCF9F8] w-44 h-76 flex flex-col border z-30">
-          <div className="border-b pb-5">Sugar</div>
-          <div>
-            <form className="flex flex-col" onSubmit={handleAddSugar}>
+        <div className="fixed bg-[#FCF9F8] w-40 h-76 flex flex-col border border-gray-600 rounded-md z-30 justify-between">
+          <div className="flex flex-col border-b h-10 justify-center items-center">
+            <h1 className="">Sugar</h1>
+            <button className="self-end" onClick={() => setSugarIsShown(prev => !prev)}><IoIosReturnLeft/></button>
+          </div>
+          <div className="text-lg">
+            <form className="flex flex-col" onSubmit={handleAddSugar} id="sugarForm">
               {[100, 75, 50, 25, 0].map((level) => 
-             <label key={level} htmlFor={level}> {level}%
+             <label key={level} htmlFor={level}> 
               <input 
               type="radio"
               name="sugar" 
@@ -45,14 +49,15 @@ function MenuItem(props) {
               checked={sugarLevel == level}
               onChange={() => setSugarLevel(level)}>
               </input> 
-              
+              {level}%
               </label>)}
-
-              <button className="border" type="submit">Add</button>
-              <button className="border" type="button" 
-                  onClick={handleQuickAdd}>Quick Add</button>
             </form>
           </div>
+          <div className="flex w-full justify-center ">
+              <button form="sugarForm" className="border-t border-r border-gray-400 w-full rounded-md" type="submit">Add</button>
+                <button className="border border-gray-400 border-t rounded" type="button" form="sugarForm"
+                    onClick={handleQuickAdd}>Quick Add</button>
+            </div>
         </div> }
       
 

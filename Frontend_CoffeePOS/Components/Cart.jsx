@@ -31,11 +31,11 @@ function Cart(props) {
     <div className='border border-gray-200 p-2 w-100 bg-[#FCF9F8] h-screen overflow-hidden'>
 
       <div className='border-b py-7 flex justify-between pr-5'>
-        <h1 className="pl-4 text-2xl">Order #0000</h1>
+        <h1 className="pl-4 text-2xl">Order #000</h1>
         <button className="text-red-500 text-xl" onClick={props.handleClear}><MdDelete /></button>
       </div>
 
-      <div className='border-b h-100 overflow-y-auto'>
+      <div className='border-b h-3/4 overflow-y-auto'>
         {LiveCart}
       </div>
 

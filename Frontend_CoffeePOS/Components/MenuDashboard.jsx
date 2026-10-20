@@ -64,10 +64,10 @@ function handleItemSaved () {
           </div>
 
           <div className="flex flex-1 overflow-hidden border border-gray-200">
-            <div className="p-4 overflow-y-auto grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(170px,1fr))] content-start bg-[#FCF9F8] w-full">
+            <div className="p-4 overflow-y-auto grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(150px,1fr))] content-start bg-[#FCF9F8] w-full">
                 {menuItems}
             </div>
-      </div>
+          </div>
 
 
       </div>

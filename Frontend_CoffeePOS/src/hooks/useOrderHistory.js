@@ -3,6 +3,10 @@ import supabase from '../supabaseClient'
 
 function useOrderHistory() {
         const [orderList, setOrderList] = React.useState([]);
+        const [filterDate, setFilterDate] = React.useState(
+
+          new Date().toLocaleDateString('en-CA', {timezone: 'Asia/Phnom_Penh'})
+        )
       
         async function fetchOrderItems() {
           const { data: orderItems, error } = await supabase
@@ -27,7 +31,7 @@ function useOrderHistory() {
       
         React.useEffect(() => {
           fetchOrderItems();
-        }, []);
+        }, [orderList]);
       
         function formatDate(timestamp) {
           return new Date(timestamp).toLocaleString("en-US", {
@@ -38,10 +42,11 @@ function useOrderHistory() {
         }
       
         console.log("orderList:", orderList);
-
   return {
     orderList,
     formatDate,
+    filterDate,
+    setFilterDate,
   }
 }
 export default useOrderHistory
