@@ -1,7 +1,7 @@
 import { Children, StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
-import OrderDashboard from './orderDashboard'
+import OrderDashboard from './OrderDashboard'
 import Layout from '../Components/Layout'
 import OrderHistory from '../Components/OrderHistory'
 import Inventory from '../Components/Inventory'
