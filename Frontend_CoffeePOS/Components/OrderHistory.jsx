@@ -1,7 +1,7 @@
 import React from "react";
 import Sidebar from "./Sidebar";
 import { GiHamburgerMenu } from "react-icons/gi";
-import useOrderHistory from "/Users/nitorng/Coffee POS/Frontend_CoffeePOS/src/hooks/useOrderHistory.js"
+import useOrderHistory from "../src/hooks/useOrderHistory"
 
 export default function OrderHistory() {
   
