@@ -5,11 +5,11 @@ import Sidebar from './Sidebar';
 
 function Navbar({activeCategory, onCategoryChange, onRefetch}) {
 
-  const [sidebarIsShown, setSidebarIsShown] = React.useState(false)
+  const [isOpen, setIsOpen] = React.useState(false)
   const category=["Coffee", "Matcha", "Smoothie", "Tea", "Soda" ]
   return (
     <nav className='flex justify-evenly w-150 mr-auto '>
-      <button onClick={() => setSidebarIsShown(prev => !prev)}><GiHamburgerMenu/></button>
+      <button onClick={() => setIsOpen(prev => !prev)}><GiHamburgerMenu/></button>
       {category.map((category) => (
           <button 
           key={category} 
@@ -19,7 +19,7 @@ function Navbar({activeCategory, onCategoryChange, onRefetch}) {
           </button>
       ))}
       <button onClick={onRefetch}><IoRefresh /></button>
-      {sidebarIsShown && <Sidebar onClose={() => setSidebarIsShown(prev => !prev)}/>}
+      <Sidebar isOpen={isOpen} onClose={() => setIsOpen(prev => !prev)}/>
     </nav>
   )
 }

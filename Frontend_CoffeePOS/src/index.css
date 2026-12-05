@@ -1,8 +1,12 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
+@source "../node_modules/react-tailwindcss-datepicker/dist";
 
+.opacity-1 {
+  opacity: 1;
+}
 
 body {
-  font-family:  sans-serif;
-  background-color: #FCF9F8 ;
+  font-family: "Inter", sans-serif;
+  background-color: #FCF9F8;
 }

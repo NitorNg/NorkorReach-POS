@@ -9,11 +9,12 @@ import useMenuItems from "../src/hooks/useMenuItems";
 function MenuDashboard() {
 
 // USESTATE HOOKS 
-  const [ActiveCategory, setActiveCategory] = React.useState("Coffee")
+  const [ActiveCategory, setActiveCategory] = React.useState("Coffee");
   const [modalIsShown, setModalIsShown] = React.useState(false);
+  
 
 // CUSTOM HOOKS
-  const {cart, orderSuccess, sum, handleClear, addToCart, sendCart, addQuantity, removeQuantity} = useCart()
+  const {cart, addToCart, orderSuccess, sum, handleClear, sendCart, addQuantity, removeQuantity, isLoading} = useCart()
   const {menuList, refetch} = useMenuItems()
 
 //
@@ -35,24 +36,20 @@ const menuItems = categoryShown.map((item) => {
   price={item.price}
   id={item.id}
   quantity={item.quantity}
-  handleQuickAdd={addToCart}
-  handleAddSugar={addToCart}/>
+  handleAddSugar={addToCart}
+  url={item.url}/>
 })
 
 function toggleModalIsShown() {
   setModalIsShown((ModalisShown) => !ModalisShown);
 }
 
-function handleItemSaved () {
-  toggleModalIsShown()
-  refetch()
-}
 // MAIN JSX
   return (
     <div className="h-screen overflow-hidden flex flex-row-reverse justify-between">
     { /* Cart DIV */}
         <div className="flex w-auto"> 
-            <Cart cart={cart} sum={sum} handleConfirm={sendCart} orderSuccess={orderSuccess} handleClear={handleClear} onAdd={addQuantity} onRemove={removeQuantity}/> 
+        <Cart cart={cart} sum={sum} handleConfirm={sendCart} orderSuccess={orderSuccess} handleClear={handleClear} onAdd={addQuantity} onRemove={removeQuantity} isLoading={isLoading} />  
         </div>
 
       <div className="flex flex-1 flex-col border border-gray-200">

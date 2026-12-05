@@ -4,8 +4,8 @@ function useCart () {
 
 // STATE HOOKS
    const [cart, setCart] = React.useState([]);
-   const [orderSuccess, setOrderSuccess] = React.useState(false)
-
+   const [orderSuccess, setOrderSuccess] = React.useState(false);
+   const [isLoading, setIsLoading ] = React.useState(false);
 // USEEFFECT HOOKS
    React.useEffect(() => {
     if (orderSuccess) {
@@ -49,43 +49,52 @@ function useCart () {
     }
 
   async function sendCart () {
+
     if (cart.length > 0) {
-    const {data : orderData, error : orderError} = await supabase
-    .from('orders')
-    .insert({total: sum})
-    .select()
-    .single()
-  
-    if(orderError) {
-      console.log(orderError)
+      setIsLoading(true)
+
+      try {
+      const {data : orderData, error : orderError} = await supabase
+      .from('orders')
+      .insert({total: sum})
+      .select()
+      .single() 
+    
+      if(orderError) {
+        console.log(orderError)
+      }
+      
+      const orderId = orderData.order_id 
+      
+      const { error: itemsError} = await supabase
+      .from('order_items')
+      .insert(
+        cart.map(items => ({
+          order_id: orderId,
+          product_id: items.id,
+          name: items.name,
+          price: items.price,
+          quantity: items.quantity,
+          sugar: items.sugar,
+    
+        }))
+      );
+    
+      if (itemsError) {
+        console.log(itemsError)
+      }
+      setCart([])
+      setOrderSuccess((orderSuccess) => !orderSuccess)
+    } catch (error) {
+      console.error(error)
+    } finally {
+      setIsLoading(false)
     }
-    
-    const orderId = orderData.order_id 
-    
-    const { error: itemsError} = await supabase
-    .from('order_items')
-    .insert(
-      cart.map(items => ({
-        order_id: orderId,
-        product_id: items.id,
-        name: items.name,
-        price: items.price,
-        quantity: items.quantity,
-        sugar: items.sugar,
+    } else {
+      console.log("No Items")
+    } 
   
-      }))
-    );
-  
-    if (itemsError) {
-      console.log(itemsError)
-    }
-    setCart([])
-    setOrderSuccess((orderSuccess) => !orderSuccess)
-    
-  } else {
-    console.log("No Items")
-  }
-  }
+} 
   
   return {
     cart,
@@ -96,7 +105,9 @@ function useCart () {
     sendCart,
     addQuantity,
     removeQuantity,
+    isLoading
   }
 }
+
 
 export default useCart;

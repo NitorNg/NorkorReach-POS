@@ -5,6 +5,8 @@ import { AiOutlinePlus } from "react-icons/ai";
 import { RxCross2 } from "react-icons/rx";
 
 function Cart(props) {
+
+
   const LiveCart = props.cart.map((items) => (
     <div key={items.id} className='p-4 border-b border-gray-200'>
       <div className='flex justify-between'>
@@ -13,7 +15,7 @@ function Cart(props) {
           {items.sugar > -1 && <div className='border-l text-gray-500 flex justify-center w-35 ml-2'>Sugar {items.sugar}%</div>}
         </div>
         <div>
-          ${items.price}
+          {items.price}៛
         </div>
       </div>
 
@@ -40,11 +42,12 @@ function Cart(props) {
       </div>
 
       <div className='flex justify-between items-center w-80 h-20 mr-auto'>
-        <div className='pl-4 text-2xl text-gray-800'>Total ${props.sum}</div>
+        <div className='pl-4 text-2xl text-gray-800'>Total {props.sum}៛</div>
 
         {props.orderSuccess ? "" :
-        <div className="space-x-2">
+        <div className="space-x-2 flex items-center">
           <button className="border border-gray-500 rounded-lg w-20 h-10" onClick={props.handleConfirm}>Confirm</button>
+          {props.isLoading && <div className='w-5 h-5 border-2 border-gray-200 rounded-full border-t-black animate-spin ease-in-out'> </div> } 
         </div>}
 
       </div>

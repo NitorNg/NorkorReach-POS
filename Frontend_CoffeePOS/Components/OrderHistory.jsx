@@ -2,12 +2,12 @@ import React from "react";
 import Sidebar from "./Sidebar";
 import { GiHamburgerMenu } from "react-icons/gi";
 import useOrderHistory from "../src/hooks/useOrderHistory"
+import Datepicker from "react-tailwindcss-datepicker";
+
 
 export default function OrderHistory() {
-  
-  const {orderList, formatDate, filterDate, setFilterDate} = useOrderHistory()
-  const [sidebarIsShown, setSidebarIsShown] = React.useState(false);
-  
+  const [isOpen, setIsOpen] = React.useState(false)
+  const {range, setRange, orderList, formatDate, filterDate, setFilterDate} = useOrderHistory()
   /*
   OrderDisplay Cards
   */
@@ -43,36 +43,38 @@ export default function OrderHistory() {
     );
   });
 
+  console.log(range)
   return (
 
-      <div className="flex flex-col items-around w-auto h-screen m-5 gap-2">
-        {sidebarIsShown && (
-          <Sidebar onClose={() => setSidebarIsShown((prev) => !prev)} />
-        )}
+    <div className="flex flex-col items-around w-auto h-screen m-5 gap-2">
+        
+          <Sidebar onClose={() => setIsOpen(prev => !prev)} isOpen={isOpen} />
         <div className="flex items-center content-start justify-between w-20 h-10 text-xl text-gray-800">
-          <GiHamburgerMenu onClick={() => setSidebarIsShown((prev) => !prev)} /> Menu
+          <GiHamburgerMenu onClick={() => setIsOpen((prev) => !prev)} /> Menu
         </div>
 
         <div className="flex justify-between">
           <div className=" text-3xl"> History</div>
           
-          <div className="flex justify-between w-25">
-            <form > 
-              <input
-              type="date"
-              value={filterDate}
-              onChange={setFilterDate(value)}/>
+          <div className="flex justify-between w-50">
+            <div className="w-72 m-5">
+              <Datepicker
+                placeholder="Today"
+                value={range}
+                onChange={(newValue) => setRange(newValue)}
+                displayFormat="DD/MM/YYYY"
+                useRange={false}
+              />
+            </div>
 
-            </form>
             <div className="border">
-              <button className="border h-full">col</button>
-              <button>list</button>
+              <button className="border h-full"></button>
+              <button></button>
             </div>
           </div>
+
         </div>
         <div className="grid [grid-template-columns:repeat(auto-fill,minmax(400px,1fr))] gap-5 w-full ">{orderDisplay}</div>
       </div>
-      
 
-  );
-}
+  )}
