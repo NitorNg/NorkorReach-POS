@@ -12,7 +12,7 @@ export default function Sidebar(props) {
       <div className={`flex flex-col justify-between mb-auto bg-[#F6F3F2] h-screen rounded-sm transition-transform ease-in duration-150 ${props.isOpen ? "translate-x-0" : "-translate-x-full"}`}>
 
         <div className='flex flex-col w-70 justify-around'>
-           <button className='pl-60 pt-5' onClick={props.onClose}><GiHamburgerMenu/></button>
+           <button className='absolute left-60 bottom-[92%]' onClick={props.onClose}><GiHamburgerMenu/></button>
 
           <div className='flex flex-col content-center justify-between w-64 h-30 self-center mt-30 gap-1'>
               <Link to={"/"} name="order" className= {`text-sm h-12 rounded-lg flex pl-5 justify-start items-center ${location.pathname === "/" ? "bg-[#964824] text-white" : ''}`}> Order</Link>

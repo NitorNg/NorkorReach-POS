@@ -19,7 +19,7 @@ function MenuItem(props) {
   }
 
   return (
-  <div className="`flex flex-col justify-between max-w-xl h-76 border border-gray-200 rounded-lg p-3`">
+  <div className="`flex flex-col justify-between max-w-xl h-[13.7rem] shadow-md rounded-lg p-3`">
       
         {sugarIsShown && 
         <div className="fixed bg-[#FCF9F8] w-40 h-76 flex flex-col border border-gray-600 rounded-md z-30 justify-between">
@@ -48,23 +48,22 @@ function MenuItem(props) {
               <button form="sugarForm" className="border border-gray-400 w-35 rounded-md py-3 mb-4" type="submit">Add</button>
           </div>
         </div> }
-      
 
-      <div className="">
-
-        <div className={`${props.url ? "" : "pt-50"} text-gray-200`}>
-            <img src={props.url}></img>
-            <hr></hr>
-        </div>
+      <div className="w-auto h-[13.7rem]">
         
-        <div className="flex ml-2 flex-row justify-around w-13/14 ">
+        {/* Top part of Menu item */}
+        <div className="flex justify-center items-center text-gray-200 bg-[#F2ECE5]  h-[7.5rem] rounded-t-xl">
+            <img src="./cup.svg"></img>
+        </div>
 
-          <div className="flex flex-col justify-around w-full h-28">
+         {/* Second half */}
+        <div className="flex flex-col justify-around w-full h-[6.19rem] bg-white rounded-b-xl px-[1rem] ">
+          <div className="justify-around w-auto h-auto">
             <span>{props.name}</span>
-            <span className="text-lg">{props.price}៛</span>
           </div>
 
-          <div className="self-end mb-3 text-3xl">
+          <div className="flex justify-between mb-3 text-3xl w-full">
+            <span className="text-lg font-normal text-[#8B7B6E] ">{props.price.toLocaleString()}៛</span>
             <button
               className=""
               name={props.name}
@@ -75,9 +74,10 @@ function MenuItem(props) {
               <CiCirclePlus />
             </button>
           </div>
-
         </div>
+
       </div>
+
   </div>
   );
 }

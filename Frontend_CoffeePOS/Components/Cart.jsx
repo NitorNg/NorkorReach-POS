@@ -1,14 +1,13 @@
 import React from 'react'
-import { MdDelete } from "react-icons/md";
 import { AiOutlineMinus } from "react-icons/ai";
 import { AiOutlinePlus } from "react-icons/ai";
-import { RxCross2 } from "react-icons/rx";
+import { GoTrash } from "react-icons/go";
 
 function Cart(props) {
 
 
   const LiveCart = props.cart.map((items) => (
-    <div key={items.id} className='p-4 border-b border-gray-200'>
+    <div key={items.id} className='p-4 border-b  border-gray-200'>
       <div className='flex justify-between'>
         <div className='pb-5 flex flex-col'>
           <div>{items.name}</div>
@@ -30,29 +29,38 @@ function Cart(props) {
   ))
 
   return (
-    <div className='border border-gray-200 p-2 w-100 bg-[#FCF9F8] h-screen overflow-hidden'>
+    <div className='border border-gray-200 p-2 w-[360px] bg-white h-screen overflow-hidden'>
 
-      <div className='border-b py-7 flex justify-between pr-5'>
-        <h1 className="pl-4 text-2xl">Order #000</h1>
-        <button className="text-red-500 text-xl" onClick={props.handleClear}><MdDelete /></button>
+      {/* Top */}
+      <div className='py-7 flex justify-between pr-5'>
+        <h1 className="pl-4 font-[500] text-[1.375rem] text-[#2B2119]">Order #000</h1>
+        <button className="text-red-700 text-xl" onClick={props.handleClear}><GoTrash /></button>
       </div>
 
-      <div className='border-b h-3/4 overflow-y-auto'>
+      {/* Middle */}
+      <div className='h-3/4 overflow-y-auto'>
         {LiveCart}
       </div>
 
-      <div className='flex justify-between items-center w-80 h-20 mr-auto'>
-        <div className='pl-4 text-2xl text-gray-800'>Total {props.sum}៛</div>
+      {/* Bottom */}
+      <div className='flex flex-col  items-start w-full h-20 mr-auto gap-1'>
+        <div className='flex justify-between w-[80%]'>
+          <span className='pl-4 text-xl text-gray-800 flex font-light'>Total </span>
+          <span className='pl-4 font-[500] text-[1.75rem] text-[#2B2119] flex '>{props.sum.toLocaleString()}៛</span>
+        </div>
 
         {props.orderSuccess ? "" :
-        <div className="space-x-2 flex items-center">
-          <button className="border border-gray-500 rounded-lg w-20 h-10" onClick={props.handleConfirm}>Confirm</button>
+        <div className="space-x-2 flex self-center">
+          <button className=" rounded-lg w-[18.94rem] h-[3.38rem] bg-[#6B4A35] text-white " onClick={props.handleConfirm}>Confirm</button>
           {props.isLoading && <div className='w-5 h-5 border-2 border-gray-200 rounded-full border-t-black animate-spin ease-in-out'> </div> } 
+          {props.orderError && <span className='text-red'> No Items</span> } 
+          
         </div>}
 
+        {props.orderSuccess && <span className='self-center pr-8'>Order Successful!</span>}
       </div>
 
-      {props.orderSuccess ? <div>Order Successful!</div> : ""}
+      
     </div>
 
     

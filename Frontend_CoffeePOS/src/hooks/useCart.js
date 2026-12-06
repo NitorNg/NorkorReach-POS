@@ -6,6 +6,7 @@ function useCart () {
    const [cart, setCart] = React.useState([]);
    const [orderSuccess, setOrderSuccess] = React.useState(false);
    const [isLoading, setIsLoading ] = React.useState(false);
+   const [orderError, setOrderError] = React.useState(false)
 // USEEFFECT HOOKS
    React.useEffect(() => {
     if (orderSuccess) {
@@ -32,6 +33,7 @@ function useCart () {
   }
 
   function addToCart(item) {
+    setOrderError(false)
     if (cart.find((cartItem) => cartItem.id === item.id && cartItem.sugar === item.sugar)){
     setCart((prevCart) => prevCart.map((cartItem) => (cartItem.id === item.id && cartItem.sugar === item.sugar) ? {...cartItem, quantity: cartItem.quantity + 1} : cartItem  ))
   } else {     
@@ -62,6 +64,7 @@ function useCart () {
     
       if(orderError) {
         console.log(orderError)
+        
       }
       
       const orderId = orderData.order_id 
@@ -83,15 +86,19 @@ function useCart () {
       if (itemsError) {
         console.log(itemsError)
       }
-      setCart([])
+      
       setOrderSuccess((orderSuccess) => !orderSuccess)
+      setCart([])
     } catch (error) {
       console.error(error)
+
     } finally {
       setIsLoading(false)
+      
     }
+
     } else {
-      console.log("No Items")
+      setOrderError(true)
     } 
   
 } 
@@ -105,7 +112,8 @@ function useCart () {
     sendCart,
     addQuantity,
     removeQuantity,
-    isLoading
+    isLoading,
+    orderError
   }
 }
 

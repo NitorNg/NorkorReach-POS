@@ -5,7 +5,6 @@ import Navbar from "./Navbar";
 import useCart from "../src/hooks/useCart";
 import AddItemModal from "./AddItemModal";
 import useMenuItems from "../src/hooks/useMenuItems";
-
 function MenuDashboard() {
 
 // USESTATE HOOKS 
@@ -14,8 +13,8 @@ function MenuDashboard() {
   
 
 // CUSTOM HOOKS
-  const {cart, addToCart, orderSuccess, sum, handleClear, sendCart, addQuantity, removeQuantity, isLoading} = useCart()
-  const {menuList, refetch} = useMenuItems()
+  const {cart, addToCart, orderSuccess, sum, handleClear, sendCart, addQuantity, removeQuantity, isLoading, orderError} = useCart()
+  const {menuList, refetch, isRefetch} = useMenuItems()
 
 //
 const CATEGORY_ID = {
@@ -36,8 +35,7 @@ const menuItems = categoryShown.map((item) => {
   price={item.price}
   id={item.id}
   quantity={item.quantity}
-  handleAddSugar={addToCart}
-  url={item.url}/>
+  handleAddSugar={addToCart}/>
 })
 
 function toggleModalIsShown() {
@@ -46,28 +44,32 @@ function toggleModalIsShown() {
 
 // MAIN JSX
   return (
-    <div className="h-screen overflow-hidden flex flex-row-reverse justify-between">
+    <div className="h-screen overflow-hidden flex flex-row-reverse justify-between bg-[#F8F5F1]">
     { /* Cart DIV */}
+
         <div className="flex w-auto"> 
-        <Cart cart={cart} sum={sum} handleConfirm={sendCart} orderSuccess={orderSuccess} handleClear={handleClear} onAdd={addQuantity} onRemove={removeQuantity} isLoading={isLoading} />  
+        <Cart cart={cart} sum={sum} handleConfirm={sendCart} orderSuccess={orderSuccess} handleClear={handleClear} onAdd={addQuantity} onRemove={removeQuantity} isLoading={isLoading} orderError={orderError}/>  
         </div>
 
-      <div className="flex flex-1 flex-col border border-gray-200">
-          <div className="flex border border border-gray-200 w-auto h-14 bg-[#FCF9F8]">
+    { /* Contains Both Nav and Menu Items */}
+        <div className="flex flex-col pt-[3rem] w-[72%]">
+
+          { /*Nav */}
+          <div className="flex w-auto h-14">
             <Navbar 
             onCategoryChange={setActiveCategory}
             onRefetch={() => refetch()}
-            activeCategory={ActiveCategory}/>
+            activeCategory={ActiveCategory}
+            isRefetch={isRefetch}/>
           </div>
 
-          <div className="flex flex-1 overflow-hidden border border-gray-200">
-            <div className="p-4 overflow-y-auto grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(150px,1fr))] content-start bg-[#FCF9F8] w-full">
+          { /*Menu Items */}
+          <div className="flex flex-1 overflow-hidden ">
+            <div className="p-4 overflow-y-auto grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(12.5rem,1fr))] content-start w-full ">
                 {menuItems}
             </div>
           </div>
-
-
-      </div>
+        </div>
 
     {modalIsShown && <AddItemModal onClose={toggleModalIsShown} onSave={handleItemSaved}/>}
 
