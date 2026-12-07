@@ -28,7 +28,7 @@ export default function OrderHistory() {
             <div key={index}>
                 <div className="flex justify-between"> 
                   <div>{item.quantity}x {item.name}</div> 
-                  <div>{item.price}៛</div> 
+                  <div>{item.price.toLocaleString()}៛</div> 
                 </div>
                 {item.sugar != null && <div className='border-l text-gray-500 flex justify-center w-35 ml-2'>Sugar {item.sugar}%</div>}
             </div>
@@ -37,7 +37,7 @@ export default function OrderHistory() {
         </div>
 
         <div>
-          Total<br></br> ${order.total}
+          Total<br></br> {order.total.toLocaleString()}៛
         </div>
       </div>
     );

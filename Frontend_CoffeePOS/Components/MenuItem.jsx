@@ -15,24 +15,31 @@ function MenuItem(props) {
       price: props.price,
       sugar: sugarLevel,
       })
-    setSugarIsShown(prev => !prev)
+    setSugarIsShown(false)
   }
 
   return (
   <div className="`flex flex-col justify-between max-w-xl h-[13.7rem] shadow-md rounded-lg p-3`">
       
-        {sugarIsShown && 
-        <div className="fixed bg-[#FCF9F8] w-40 h-76 flex flex-col border border-gray-600 rounded-md z-30 justify-between">
-          <div className="flex h-10 justify-left items-center font-bold gap-3">
-            <button className="pl-3" onClick={() => setSugarIsShown(prev => !prev)}><RxCross2/></button>
-            <span className="text-m">Sugar</span>
+        
+        {/* Outer black div */}
+        <div className={` ${sugarIsShown &&" fixed inset-0 w-[61.5rem] h-full bg-[#2B1F1752] z-1"}`}>
+        
+        {/* Main Sugar Modal */}
+        <div className={`w-[61.5rem] h-[19.31rem] bg-white top-full rounded-t-3xl flex flex-col px-[2rem] pt-[2.88rem] gap-10 transition-transform duration-200 ease-out fixed inset-x-0 ${sugarIsShown ? "-translate-y-[19.31rem] z-50" : "translate-y-0 z-[-1]"}`}>
+          <div className="flex h-10 justify-between items-center gap-3">
+            <div className="flex flex-col">
+              <span className="font-semibold text-[1.375rem]">Sugar</span>
+              <span className="font-light">{props.name}</span>
+            </div>
+            <button className="text-2xl" onClick={() => setSugarIsShown(prev => !prev)}><RxCross2/></button>
           </div>
-          <div className="text-lg">
-            <form className="flex flex-col gap-1 items-center" onSubmit={handleAddSugar} id="sugarForm">
+          <div className="flex justify-around">
+            <form className="flex gap-1 items-center" onSubmit={handleAddSugar} id={`sugarForm-${props.id}`}>
               {[100, 75, 50, 25, 0].map((level) => 
-             <label key={level} htmlFor={level}> 
+             <label key={level} htmlFor={level} > 
               <input 
-              className={`border w-35 rounded-lg ${sugarLevel === level ? "bg-black text-white" : ""}`}
+              className={`border border-gray-300 w-[11rem] h-[5.5rem] rounded-lg text-xl font-[400] ${sugarLevel === level ? "bg-[#6B4A35] text-white" : ""}`}
               type="button"
               name="sugar" 
               id={level} 
@@ -44,10 +51,13 @@ function MenuItem(props) {
             </form>
           </div>
 
-          <div className="flex w-full justify-center ">
-              <button form="sugarForm" className="border border-gray-400 w-35 rounded-md py-3 mb-4" type="submit">Add</button>
-          </div>
-        </div> }
+            <div className="flex justify-center ">
+                <button form={`sugarForm-${props.id}`} className="bg-[#6B4A35] w-[53.5rem] h-[3.38rem] rounded-xl text-white" type="submit">Add</button>
+            </div>
+
+        </div>
+
+        </div> 
 
       <div className="w-auto h-[13.7rem]">
         
