@@ -5,12 +5,15 @@ import Navbar from "./Navbar";
 import useCart from "../src/hooks/useCart";
 import AddItemModal from "./AddItemModal";
 import useMenuItems from "../src/hooks/useMenuItems";
+import SugarModal from "./SugarModal"
+
 function MenuDashboard() {
 
 // USESTATE HOOKS 
   const [ActiveCategory, setActiveCategory] = React.useState("Coffee");
   const [modalIsShown, setModalIsShown] = React.useState(false);
-  
+  const [selectedItem , setSelectedItem] = React.useState()
+  const [isOpen, setIsOpen] = React.useState(false)
 
 // CUSTOM HOOKS
   const {cart, addToCart, orderSuccess, sum, handleClear, sendCart, addQuantity, removeQuantity, isLoading, orderError} = useCart()
@@ -35,9 +38,14 @@ const menuItems = categoryShown.map((item) => {
   price={item.price}
   id={item.id}
   quantity={item.quantity}
-  handleAddSugar={addToCart}/>
+  handleAddSugar={addToCart}
+  onSelect={() => {
+    setSelectedItem(item),
+    setIsOpen(true)
+  }
+  }/>
 })
-
+console.log(`isOpen ${isOpen}`)
 function toggleModalIsShown() {
   setModalIsShown((ModalisShown) => !ModalisShown);
 }
@@ -65,6 +73,12 @@ function toggleModalIsShown() {
 
           { /*Menu Items */}
           <div className="flex flex-1 overflow-hidden ">
+             
+            <SugarModal handleAddSugar={addToCart}
+              selected={selectedItem}
+              onClose={() => setIsOpen(false)}
+              isOpen={isOpen}/>
+
             <div className="p-4 overflow-y-auto grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(12.5rem,1fr))] content-start w-full ">
                 {menuItems}
             </div>

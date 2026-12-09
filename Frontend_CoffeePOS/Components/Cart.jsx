@@ -5,7 +5,6 @@ import { GoTrash } from "react-icons/go";
 
 function Cart(props) {
 
-
   const LiveCart = props.cart.map((items) => (
     <div key={items.id} className='p-4 border-b  border-gray-200'>
       <div className='flex justify-between'>
@@ -14,7 +13,7 @@ function Cart(props) {
           {items.sugar > -1 && <div className='border-l text-gray-500 flex justify-center w-35 ml-2'>Sugar {items.sugar}%</div>}
         </div>
         <div>
-          {items.price}៛
+          {items.price.toLocaleString()}៛
         </div>
       </div>
 

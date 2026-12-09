@@ -8,8 +8,8 @@ export default function Sidebar(props) {
   const location = useLocation()
 
   return (
-    <div className={`flex justify-start items-center bg-black/15 inset-0 fixed z-1 transition-opacity duration-250 ${props.isOpen ? " opacity-100 pointer-events-auto" : " opacity-0 pointer-events-none"}`}>
-      <div className={`flex flex-col justify-between mb-auto bg-[#F6F3F2] h-screen rounded-sm transition-transform ease-in duration-150 ${props.isOpen ? "translate-x-0" : "-translate-x-full"}`}>
+    <div className={`flex justify-start items-center bg-black/15 inset-0 fixed z-1 transition-opacity duration-250 ${props.isOpen ? " opacity-100 pointer-events-auto" : " opacity-0 pointer-events-none"}` } onClick={props.onClick}>
+      <div className={`flex flex-col justify-between mb-auto bg-[#F6F3F2] h-screen rounded-sm transition-transform ease-out duration-150 ${props.isOpen ? "translate-x-0" : "-translate-x-full"}`} onClick={(e) => e.stopPropagation()}>
 
         <div className='flex flex-col w-70 justify-around'>
            <button className='absolute left-60 bottom-[92%]' onClick={props.onClose}><GiHamburgerMenu/></button>

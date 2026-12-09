@@ -48,15 +48,15 @@ export default function OrderHistory() {
 
     <div className="flex flex-col items-around w-auto h-screen m-5 gap-2">
         
-          <Sidebar onClose={() => setIsOpen(prev => !prev)} isOpen={isOpen} />
-        <div className="flex items-center content-start justify-between w-20 h-10 text-xl text-gray-800">
-          <GiHamburgerMenu onClick={() => setIsOpen((prev) => !prev)} /> Menu
-        </div>
+        <Sidebar onClose={() => setIsOpen(prev => !prev)} isOpen={isOpen} />
+        <div className="flex justify-between items-center justify-between w-full h-10 text-xl text-gray-800 py-[2.5rem]">
 
-        <div className="flex justify-between">
-          <div className=" text-3xl"> History</div>
-          
-          <div className="flex justify-between w-50">
+          <div className="flex items-center gap-4 ">
+            <div><GiHamburgerMenu onClick={() => setIsOpen((prev) => !prev)} size={20} /></div>
+            <span className="font-bold text-[1.75rem] ">History</span>
+          </div>
+
+          <div className=" w-50 h-12">
             <div className="w-72 m-5">
               <Datepicker
                 placeholder="Today"
@@ -66,14 +66,10 @@ export default function OrderHistory() {
                 useRange={false}
               />
             </div>
-
-            <div className="border">
-              <button className="border h-full"></button>
-              <button></button>
-            </div>
-          </div>
+        </div>
 
         </div>
+
         <div className="grid [grid-template-columns:repeat(auto-fill,minmax(400px,1fr))] gap-5 w-full ">{orderDisplay}</div>
       </div>
 
