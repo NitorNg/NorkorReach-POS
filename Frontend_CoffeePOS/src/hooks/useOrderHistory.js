@@ -9,9 +9,13 @@ function useOrderHistory() {
           new Date().toLocaleDateString('en-CA', {timeZone: 'Asia/Phnom_Penh'})
         )
         const [range, setRange] = React.useState({ startDate: null, endDate: null });
+        const [isRefetch, setIsRefetch] = React.useState(false)
 
+        // fetching orders
         async function fetchOrderItems() {
+          setIsRefetch((prev) => !prev)
           console.log("range:", range, typeof range.startDate);
+          
           let query = supabase
             .from("orders")
             .select(
@@ -41,13 +45,17 @@ function useOrderHistory() {
               .lte("created_at", end.toISOString());
           }
 
-        const {data, error} = await query;
+        try {const {data, error} = await query;
         if (error) {
           console.log("Error Fetching Order Data: ", error)
           return;
         }
 
         setOrderList(data);
+      } finally {
+        setIsRefetch((prev) => !prev)
+      }
+
       }
         
 
@@ -59,7 +67,7 @@ function useOrderHistory() {
           return new Date(timestamp).toLocaleString("en-US", {
             timeZone: "Asia/Phnom_Penh",
             dateStyle: "short",
-            timeStyle: "medium",
+            timeStyle: "short",
           });
         }
       
@@ -71,6 +79,8 @@ function useOrderHistory() {
     formatDate,
     filterDate,
     setFilterDate,
+    isRefetch,
+    refetch : fetchOrderItems,
   }
 }
 export default useOrderHistory

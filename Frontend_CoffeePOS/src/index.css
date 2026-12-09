@@ -1,7 +1,10 @@
-
 @import "tailwindcss";
-
+@source "../node_modules/react-tailwindcss-datepicker";
 
 @theme {
   --font-sans: "Inter", sans-serif;
+}
+
+.opacity-1 {
+  opacity: 1;
 }

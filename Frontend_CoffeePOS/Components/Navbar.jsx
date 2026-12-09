@@ -19,7 +19,7 @@ function Navbar({activeCategory, onCategoryChange, onRefetch, isRefetch}) {
           </button>
       ))}
       <button className={`ml-auto mr-10 text-2xl ${isRefetch ? "animate-spin" : ""} `} onClick={onRefetch}><IoRefresh /></button>
-      <Sidebar isOpen={isOpen} onClose={() => setIsOpen(prev => !prev)} onClick={() => setIsOpen(prev =>!prev)}/>
+      <Sidebar isOpen={isOpen} onClose={() => setIsOpen(prev => !prev)}/>
     </nav>
   )
 }
