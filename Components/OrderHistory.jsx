@@ -55,24 +55,24 @@ export default function OrderHistory() {
 
   const orderListLayout = orderList.map((order, index) => {
     return (
-    <div key={index} className="flex w-full p-4 px-6">
+    <div key={index} className="flex w-full p-4 px-6 rounded border-b border-[#E8E0D7]">
       {/* Order */}
-      <div className="w-20">Order #{index}</div>
+      <div className="w-20 font-[600] whitespace-nowrap ">Order #{index}</div>
       {/* Time */}
-      <div className="mx-20">{formatDate(order.created_at)}</div>
+      <div className="mx-15 whitespace-nowrap text-[#8B7B6E]">{formatDate(order.created_at)}</div>
       {/* Items */}
-      <div className="flex gap-3">
+      <div className="flex gap-3 overflow-x-auto w-[45rem] whitespace-nowrap ">
         {order.order_items.map((item, index) => {
           return (
             <div className="flex gap-2">
-              <span>{item.quantity}x</span>
-              <span>{item.name}</span>
+              <span className="font-light text-[#8B7B6E] text-[0.875rem]">{item.quantity}x</span>
+              <span className="font-[500]">{item.name}</span>
             </div>
           )
         })}
       </div>
       {/* Total */}
-      <div className="ml-auto">{order.total.toLocaleString()}៛</div>
+      <div className="ml-auto font-bold text-[1.125rem] whitespace-nowrap  ">{order.total.toLocaleString()}៛</div>
     </div>)
   })
 
@@ -94,17 +94,18 @@ export default function OrderHistory() {
             {/* Div containing refresh and date picker and layoutpicker*/}
             <div className="flex w-auto m-5 flex gap-3">
               <div className="flex items-center justify-between rounded-md shadow-sm p-2 gap-1 bg-[#F2ECE5] ">
-                <HiOutlineRefresh className={`${isRefetch && "animate-spin"} font-light`}/>
+                <HiOutlineRefresh className={`${isRefetch ? "animate-spin" : ""} font-light`}/>
                 <button className="text-sm " onClick={refetch}>Refresh </button>
               </div>
 
               {/* Grid/List Picker */}
-              <div className="flex justify-center items-center shadow-sm w-25 gap-2 rounded-lg bg-[#F2ECE5] ">
-                <button onClick={() => setListShown(false)}>
-                  <img src="grid.svg" className={`size-6 w-[1.25rem] ${listShown ? '' :'bg-white'}`}></img>
+              <div className="flex shadow-sm w-25 rounded-lg bg-[#F2ECE5] relative">
+                <div className={`w-[50%] absolute bg-white h-full rounded-lg z-1 transition-transform ease-in duration-150 ${listShown ? "translate-x-full" : "translate-x-0" }`}></div>
+                <button className={`flex justify-center items-center h-full w-[2.625rem] h-[2.25rem] rounded-lg z-2`} onClick={() => setListShown(false)}>
+                  <img src="grid.svg"></img>
                 </button>
-                <button onClick={() => setListShown(true)}>
-                  <img src="list.svg" className={`size-6 w-[1.25rem] ${listShown && 'bg-white'}`}></img>
+                <button className={`flex justify-center items-center h-full w-[2.625rem] h-[2.25rem] rounded-lg z-2`} onClick={() => setListShown(true)}>
+                  <img src="list.svg"></img>
                 </button>
               </div>
 
@@ -123,11 +124,24 @@ export default function OrderHistory() {
         </div>
 
         {listShown ? 
-        <div className="grid [grid-template-columns:repeat(auto-fill,minmax(380px,1fr))] gap-5 w-full bg-[#F8F5F1] text-[#2B2119]">{orderGrid}</div>
-      : <div className="border"> {orderListLayout}</div>
+        // List Layout
+        <div className="border rounded-xl bg-[#FBF8F4] border-[#E8E0D7]">
+          <div className="flex w-full p-4 px-6 text-[#8B7B6E]">
+            <span className="w-20">Order</span>
+            <span className="mx-10">Time</span>
+                <span>Items</span>
+            <span className="ml-auto">Total</span>
+          </div>
+
+          <div className="border-t bg-white border-[#E8E0D7]  ">
+            {orderListLayout}
+          </div>
+        </div>
+
+        // Grid Layout
+         : <div className="grid [grid-template-columns:repeat(auto-fill,minmax(380px,1fr))] gap-5 w-full bg-[#F8F5F1] text-[#2B2119]">{orderGrid}</div>
         }
 
-        <div></div>
       </div>
 
   )}

@@ -14,10 +14,9 @@ function MenuItem(props) {
         </div>
 
          {/* Second half */}
-        <div className="flex flex-col justify-around w-full h-[6.19rem] bg-white rounded-b-xl px-[1rem] ">
-          <div className="justify-around w-auto h-auto">
-            <span>{props.name}</span>
-          </div>
+        <div className="flex flex-col justify-around w-full h-[6.19rem] bg-white rounded-b-xl px-[1rem]">
+
+          <span className="justify-around w-auto h-auto">{props.name}</span>
 
           <div className="flex justify-between mb-3 text-3xl w-full">
             <span className="text-lg font-normal text-[#8B7B6E] ">{props.price.toLocaleString()}៛</span>

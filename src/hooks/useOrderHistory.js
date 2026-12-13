@@ -13,7 +13,7 @@ function useOrderHistory() {
 
         // fetching orders
         async function fetchOrderItems() {
-          setIsRefetch((prev) => !prev)
+          setIsRefetch(true)
           console.log("range:", range, typeof range.startDate);
           
           let query = supabase
@@ -53,7 +53,7 @@ function useOrderHistory() {
 
         setOrderList(data);
       } finally {
-        setIsRefetch((prev) => !prev)
+        setIsRefetch(false)
       }
 
       }
@@ -65,7 +65,6 @@ function useOrderHistory() {
         function formatDate(timestamp) {
           return new Date(timestamp).toLocaleString("en-US", {
             timeZone: "Asia/Phnom_Penh",
-            dateStyle: "short",
             timeStyle: "short",
           });
         }
