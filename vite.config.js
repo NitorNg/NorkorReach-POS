@@ -41,7 +41,7 @@ export default defineConfig({
         description: "Point of Sale app for cashiers",
         theme_color: "#ffffff",        // Match your app's header/status bar color
         background_color: "#ffffff",   // Splash screen background color
-        display: "standalone",         // Hides browser URL bar so it feels like a native app
+        display: "fullscreen",         // Hides browser URL bar so it feels like a native app
         orientation: "landscape",      // Optional: remove or use "any" if cashiers rotate tablets
         start_url: "/",                // Opens directly to your OrderDashboard route
         scope: "/",
