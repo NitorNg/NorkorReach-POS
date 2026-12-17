@@ -6,7 +6,7 @@ import useCart from "../src/hooks/useCart";
 import AddItemModal from "./AddItemModal";
 import useMenuItems from "../src/hooks/useMenuItems";
 import SugarModal from "./SugarModal"
-
+import { useOutletContext } from "react-router-dom";
 function MenuDashboard() {
 
 // USESTATE HOOKS 
@@ -16,8 +16,9 @@ function MenuDashboard() {
   const [isOpen, setIsOpen] = React.useState(false)
 
 // CUSTOM HOOKS
-  const {cart, addToCart, orderSuccess, sum, handleClear, sendCart, addQuantity, removeQuantity, isLoading, orderError} = useCart()
-  const {menuList, refetch, isRefetch} = useMenuItems()
+  const { menuState, cartState } = useOutletContext();
+  const {cart, addToCart, orderSuccess, sum, handleClear, sendCart, addQuantity, removeQuantity, isLoading, orderError} = cartState;
+  const {menuList, refetch, isRefetch} = menuState;
 
 //
 const CATEGORY_ID = {
@@ -41,9 +42,9 @@ const menuItems = categoryShown.map((item) => {
   handleAddSugar={addToCart}
   onSelect={() => {
     setSelectedItem(item),
-    setIsOpen(true)
-  }
-  }/>
+    setIsOpen(true)}}
+  imageUrl={item.url}
+  />
 })
 console.log(`isOpen ${isOpen}`)
 function toggleModalIsShown() {

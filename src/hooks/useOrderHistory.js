@@ -14,7 +14,6 @@ function useOrderHistory() {
         // fetching orders
         async function fetchOrderItems() {
           setIsRefetch(true)
-          console.log("range:", range, typeof range.startDate);
           
           let query = supabase
             .from("orders")
@@ -62,23 +61,44 @@ function useOrderHistory() {
         fetchOrderItems();
       }, [range]);
       
-        function formatDate(timestamp) {
+        function formatTime (timestamp) {
           return new Date(timestamp).toLocaleString("en-US", {
             timeZone: "Asia/Phnom_Penh",
             timeStyle: "short",
           });
         }
+
+        function formatDate(timestamp) { 
+          return new Date(timestamp).toLocaleDateString("en-US", {
+              timezone : "Asia/Phnom_Penh",
+              dateStyle: "full" ,
+          });
+        } 
+
+        const grouped = orderList.reduce((box, current) => {
+
+          const key = formatDate(current.created_at)
+          if (!box[key]) {
+           box[key] = []
+          }
       
-        console.log("orderList:", orderList);
+          box[key].push(current)
+          return box
+      }, {})
+      
+      const orderListFormatted = Object.entries(grouped)
+  
   return {
     range,
     setRange,
     orderList,
+    formatTime,
     formatDate,
     filterDate,
     setFilterDate,
     isRefetch,
     refetch : fetchOrderItems,
+    orderListFormatted
   }
 }
 export default useOrderHistory
