@@ -1,10 +1,16 @@
 import React from 'react'
 import supabase from '../supabaseClient'
 
-
-
 function useOrderHistory() {
-        const [orderList, setOrderList] = React.useState([]);
+        const [orderList, setOrderList] = React.useState(() => {
+          try {
+              const saved = localStorage.getItem("order_list")
+              return saved ? JSON.parse(saved) : []
+          } catch (error) {
+              console.error('Failed to read cached order', error)
+              return []
+          }  
+      })
         const [filterDate, setFilterDate] = React.useState(
           new Date().toLocaleDateString('en-CA', {timeZone: 'Asia/Phnom_Penh'})
         )
@@ -51,6 +57,15 @@ function useOrderHistory() {
         }
 
         setOrderList(data);
+
+        const isDefaultToday = !range.startDate && !range.endDate
+        if (isDefaultToday) {
+          try {
+            localStorage.setItem(CACHE_KEY, JSON.stringify(safeData))
+          } catch (storageError) {
+            console.error('Failed to cache orders:', storageError)
+          }
+        }
       } finally {
         setIsRefetch(false)
       }
@@ -70,7 +85,7 @@ function useOrderHistory() {
 
         function formatDate(timestamp) { 
           return new Date(timestamp).toLocaleDateString("en-US", {
-              timezone : "Asia/Phnom_Penh",
+              timeZone : "Asia/Phnom_Penh",
               dateStyle: "full" ,
           });
         } 
