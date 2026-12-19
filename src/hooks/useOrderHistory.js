@@ -61,7 +61,7 @@ function useOrderHistory() {
         const isDefaultToday = !range.startDate && !range.endDate
         if (isDefaultToday) {
           try {
-            localStorage.setItem(CACHE_KEY, JSON.stringify(safeData))
+            localStorage.setItem("order_list", JSON.stringify(data))
           } catch (storageError) {
             console.error('Failed to cache orders:', storageError)
           }

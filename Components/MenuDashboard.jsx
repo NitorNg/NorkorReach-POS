@@ -7,6 +7,7 @@ import AddItemModal from "./AddItemModal";
 import useMenuItems from "../src/hooks/useMenuItems";
 import SugarModal from "./SugarModal"
 import { useOutletContext } from "react-router-dom";
+import useCategory from "../src/hooks/useCategory";
 function MenuDashboard() {
 
 // USESTATE HOOKS 
@@ -19,32 +20,32 @@ function MenuDashboard() {
   const { menuState, cartState } = useOutletContext();
   const {cart, addToCart, orderSuccess, sum, handleClear, sendCart, addQuantity, removeQuantity, isLoading, orderError} = cartState;
   const {menuList, refetch, isRefetch} = menuState;
+  const {category} = useCategory()
+
+  console.log("category: ", category)
 
 //
-const CATEGORY_ID = {
-  Coffee: "5e44b1ea-db10-45e8-93af-ed6a14b34996",
-  Matcha: "1404b491-2b11-4c7c-b494-cb99806b2180",
-  Soda: "8a82cafe-6b26-4da7-98e4-67566aa49e25",
-  Smoothie: "3823ac5e-7927-4b07-b334-6ec61c48352c",
-  Tea: "b2541087-f59c-4c8b-9678-5218102407a8",
-}
+const CATEGORY_ID = category.reduce((categoryList, current) => {
+  categoryList[current.name] = current.id;
+  return categoryList;
+}, {})
 
-const categoryShown = menuList.filter(items => 
-  items.category_id === CATEGORY_ID[ActiveCategory])
-// 
 console.log(cart)
-const menuItems = categoryShown.map((item) => {
-  return <MenuItem key={item.id}
-  name={item.name}
-  price={item.price}
-  id={item.id}
-  quantity={item.quantity}
-  handleAddSugar={addToCart}
-  onSelect={() => {
-    setSelectedItem(item),
-    setIsOpen(true)}}
-  imageUrl={item.url}
-  />
+const menuItems = menuList.map((item) => {
+  const isActive = item.category_id === CATEGORY_ID[ActiveCategory]
+  return (
+  <div className={`${isActive ? " " :  "hidden"}`}>
+    <MenuItem key={item.id}
+    name={item.name}
+    price={item.price}
+    id={item.id}
+    quantity={item.quantity}
+    handleAddSugar={addToCart}
+    onSelect={() => {
+      setSelectedItem(item),
+      setIsOpen(true)}}
+    imageUrl={item.url}/>
+  </div>)
 })
 console.log(`isOpen ${isOpen}`)
 function toggleModalIsShown() {
@@ -66,6 +67,7 @@ function toggleModalIsShown() {
           { /*Nav */}
           <div className="flex w-auto h-14">
             <Navbar 
+            categories={category}
             onCategoryChange={setActiveCategory}
             onRefetch={() => refetch()}
             activeCategory={ActiveCategory}

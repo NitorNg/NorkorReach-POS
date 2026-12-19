@@ -205,6 +205,7 @@ export default function OrderHistory() {
         // Grid Layout
         <div className="flex flex-col gap-6 bg-[#F8F5F1]">
           {orderGrid}
+          {orderList ? <span className="flex justify-center items-center h-100">No Orders</span> : ""}
         </div>
       )}
     </div>
