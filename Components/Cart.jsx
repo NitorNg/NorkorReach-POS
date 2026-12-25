@@ -2,6 +2,7 @@ import React from 'react'
 import { AiOutlineMinus } from "react-icons/ai";
 import { AiOutlinePlus } from "react-icons/ai";
 import { GoTrash } from "react-icons/go";
+import { HiOutlineClipboardList } from "react-icons/hi";
 
 function Cart(props) {
 
@@ -31,9 +32,22 @@ function Cart(props) {
     <div className='border border-gray-200 p-2 w-[360px] bg-white h-screen overflow-hidden'>
 
       {/* Top */}
-      <div className='py-7 flex justify-between pr-5'>
-        <h1 className="pl-4 font-[500] text-[1.375rem] text-[#2B2119]">Order #000</h1>
-        <button className="text-red-700 text-xl" onClick={props.handleClear}><GoTrash /></button>
+      <div className='py-7 flex justify-between items-center pr-5'>
+        <div className="flex items-center gap-2.5 pl-4">
+          <h1 className="font-[500] text-[1.375rem] text-[#2B2119]">Current Order</h1>
+          <button
+            type="button"
+            onClick={props.onOpenOrders}
+            title="Active Orders"
+            className="flex items-center gap-1.5 h-8 px-2.5 rounded-xl bg-[#FAF7F3] border border-[#E5DBD0] text-[#2B2119] hover:border-[#6B4A35] active:scale-95 transition cursor-pointer"
+          >
+            <HiOutlineClipboardList size={16} className="text-[#6B4A35]" />
+            <span className="min-w-[20px] h-[20px] px-1 rounded-full bg-[#B4532A] text-white font-bold text-xs flex items-center justify-center tabular-nums">
+              {props.activeOrderCount ?? 0}
+            </span>
+          </button>
+        </div>
+        <button className="text-red-700 text-xl cursor-pointer" onClick={props.handleClear}><GoTrash /></button>
       </div>
 
       {/* Middle */}
@@ -50,7 +64,7 @@ function Cart(props) {
 
         {props.orderSuccess ? "" :
         <div className="space-x-2 flex self-center">
-          <button className=" rounded-lg w-[18.94rem] h-[3.38rem] bg-[#6B4A35] text-white " onClick={props.handleConfirm}>Confirm</button>
+          <button className={` rounded-lg w-[18.94rem] h-[3.38rem] bg-[#6B4A35] text-white ${props.cart.length <= 0 ? "opacity-[90%] disabled" : ""}`} onClick={props.handleConfirm}>Confirm</button>
           {props.isLoading && <div className='w-5 h-5 border-2 border-gray-200 rounded-full border-t-black animate-spin ease-in-out'> </div> } 
           {props.orderError && <span className='text-red'> No Items</span> } 
           

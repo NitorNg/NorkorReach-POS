@@ -50,7 +50,7 @@ function useCart () {
       cart.splice(index, 1)
     }
 
-  async function sendCart () {
+  async function sendCart (orderNumber = null, onOrderCreated) {
 
     if (cart.length > 0) {
       setIsLoading(true)
@@ -58,33 +58,38 @@ function useCart () {
       try {
       const {data : orderData, error : orderError} = await supabase
       .from('orders')
-      .insert({total: sum})
+      .insert({total: sum, order_number: orderNumber, is_completed: false})
       .select()
       .single() 
     
       if(orderError) {
         console.log(orderError)
-        
+        return;
       }
       
       const orderId = orderData.order_id 
+      const itemsToInsert = cart.map(items => ({
+        order_id: orderId,
+        product_id: items.id,
+        name: items.name,
+        price: items.price,
+        quantity: items.quantity,
+        sugar: items.sugar,
+      }));
       
       const { error: itemsError} = await supabase
       .from('order_items')
-      .insert(
-        cart.map(items => ({
-          order_id: orderId,
-          product_id: items.id,
-          name: items.name,
-          price: items.price,
-          quantity: items.quantity,
-          sugar: items.sugar,
-    
-        }))
-      );
+      .insert(itemsToInsert);
     
       if (itemsError) {
         console.log(itemsError)
+      }
+
+      if (onOrderCreated) {
+        onOrderCreated({
+          ...orderData,
+          order_items: itemsToInsert,
+        });
       }
       
       setOrderSuccess((orderSuccess) => !orderSuccess)
