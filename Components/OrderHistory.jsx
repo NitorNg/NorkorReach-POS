@@ -26,13 +26,12 @@ export default function OrderHistory() {
   OrderDisplay Cards
   */
 
-  console.log("orderList", orderList);
   const orderGrid = orderListFormatted.map((order) => {
     return (
       <div className="flex flex-col gap-3">
         <div key={order[0]} className="font-bold ">{order[0]}</div>
         <div className="grid [grid-template-columns:repeat(auto-fill,minmax(380px,1fr))] gap-5 w-full bg-[#F8F5F1] text-[#2B2119]">
-          {order[1].map((order, index) => {
+          {order[1].map((order, index, arr ) => {
             return (
               <div
                 key={order.order_id}
@@ -40,7 +39,7 @@ export default function OrderHistory() {
               >
                 {/* First Part */}
                 <div className="border-b border-[#E8E0D7] ">
-                  <div className="font-semibold text-lg ">Order #{index}</div>
+                  <div className="font-semibold text-lg ">Order #{arr.length - index}</div>
                   <div className="text-[#8B7B6E] font-[1.5rem]">
                     {formatTime(order.created_at)}
                   </div>
@@ -91,14 +90,14 @@ export default function OrderHistory() {
       <div className="">
         <div className="flex pl-[1.5rem] items-center h-[3rem] font-bold bg-[#F7F5F1] " key={order[0]}>{order[0]}</div>
         <div>
-          {order[1].map((order, index) => {
+          {order[1].map((order, index, arr) => {
             return (
               <div
               key={index}
               className="flex w-full p-4 px-6 rounded border-b border-[#E8E0D7] border-t "
             >
               {/* Order */}
-              <div className="w-20 font-[600] whitespace-nowrap ">Order #{index}</div>
+              <div className="w-20 font-[600] whitespace-nowrap ">Order #{arr.length - index}</div>
               {/* Time */}
               <div className="mx-15 whitespace-nowrap text-[#8B7B6E]">
                 {formatTime(order.created_at)}
@@ -205,7 +204,7 @@ export default function OrderHistory() {
         // Grid Layout
         <div className="flex flex-col gap-6 bg-[#F8F5F1]">
           {orderGrid}
-          {orderList ? <span className="flex justify-center items-center h-100">No Orders</span> : ""}
+          {orderList.length > 0 ? "": <span className="flex justify-center items-center h-100">No Orders</span> }
         </div>
       )}
     </div>
