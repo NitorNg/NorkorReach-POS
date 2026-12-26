@@ -59,15 +59,13 @@ function MenuDashboard() {
     }
   }
 
-  console.log("category: ", category)
-
 //
+
 const CATEGORY_ID = category.reduce((categoryList, current) => {
   categoryList[current.name] = current.id;
   return categoryList;
 }, {})
 
-console.log(cart)
 const menuItems = menuList.map((item) => {
   const isActive = item.category_id === CATEGORY_ID[ActiveCategory]
   return (
@@ -84,7 +82,7 @@ const menuItems = menuList.map((item) => {
     imageUrl={item.url}/>
   </div>)
 })
-console.log(`isOpen ${isOpen}`)
+
 function toggleModalIsShown() {
   setModalIsShown((ModalisShown) => !ModalisShown);
 }

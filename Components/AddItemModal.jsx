@@ -5,8 +5,6 @@ import React from "react";
 
 export default function AddItemModal (props) {
     const [item, setItem] = React.useState({})
-    console.log(item)
-
 
   async function handleSave() {
     const {data, error} = await supabase

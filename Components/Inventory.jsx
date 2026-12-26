@@ -81,7 +81,7 @@ export default function Inventory() {
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
-              className="p-1.5 rounded-lg hover:bg-[#EFEAE3] transition cursor-pointer"
+              className="p-1.5 rounded-md hover:bg-[#EFEAE3] transition cursor-pointer"
               aria-label="Open menu"
             >
               <GiHamburgerMenu size={20} />
@@ -99,7 +99,7 @@ export default function Inventory() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search items"
-              className="w-60 sm:w-64 h-11 px-4 rounded-xl bg-white border border-[#E5DDD3] text-sm text-[#2B2119] placeholder:text-[#9A8C80] focus:outline-none focus:border-[#6B4A35]"
+              className="w-60 sm:w-64 h-11 px-4 rounded-lg bg-white border border-[#E5DDD3] text-sm text-[#2B2119] placeholder:text-[#9A8C80] focus:outline-none focus:border-[#6B4A35]"
             />
             <button
               type="button"
@@ -110,7 +110,7 @@ export default function Inventory() {
                   mode: "add_stock",
                 })
               }
-              className="h-11 px-5 rounded-xl bg-[#6B4A35] hover:bg-[#583B29] active:scale-[0.99] text-white text-sm font-semibold transition cursor-pointer shrink-0"
+              className="h-11 px-5 rounded-lg bg-[#6B4A35] hover:bg-[#583B29] active:scale-[0.99] text-white text-sm font-semibold transition cursor-pointer shrink-0"
             >
               Update stock
             </button>
@@ -122,7 +122,7 @@ export default function Inventory() {
           <button
             type="button"
             onClick={() => setStatusFilter(null)}
-            className={`text-left bg-white rounded-2xl p-5 border transition cursor-pointer ${
+            className={`text-left bg-white rounded-xl p-5 border transition cursor-pointer ${
               statusFilter === null
                 ? "border-[#E8E0D7]"
                 : "border-[#E8E0D7] opacity-80 hover:opacity-100"
@@ -139,7 +139,7 @@ export default function Inventory() {
             onClick={() =>
               setStatusFilter((prev) => (prev === "low" ? null : "low"))
             }
-            className={`text-left bg-white rounded-2xl p-5 border transition cursor-pointer ${
+            className={`text-left bg-white rounded-xl p-5 border transition cursor-pointer ${
               statusFilter === "low"
                 ? "border-[#D99B26] ring-1 ring-[#D99B26]/30"
                 : "border-[#E8E0D7] hover:border-[#D8CEC3]"
@@ -159,7 +159,7 @@ export default function Inventory() {
             onClick={() =>
               setStatusFilter((prev) => (prev === "out" ? null : "out"))
             }
-            className={`text-left bg-white rounded-2xl p-5 border transition cursor-pointer ${
+            className={`text-left bg-white rounded-xl p-5 border transition cursor-pointer ${
               statusFilter === "out"
                 ? "border-[#DC5B4B] ring-1 ring-[#DC5B4B]/30"
                 : "border-[#E8E0D7] hover:border-[#D8CEC3]"
@@ -174,7 +174,7 @@ export default function Inventory() {
             </div>
           </button>
 
-          <div className="bg-white rounded-2xl p-5 border border-[#E8E0D7]">
+          <div className="bg-white rounded-xl p-5 border border-[#E8E0D7]">
             <div className="text-sm text-[#8B7B6E]">Last updated</div>
             <div className="text-lg font-semibold text-[#2B2119] mt-2.5 tabular-nums leading-tight">
               {formatLastUpdatedHeader(latestUpdatedAt)}
@@ -204,7 +204,7 @@ export default function Inventory() {
         </div>
 
         {/* Stock Table */}
-        <div className="bg-white border border-[#E8E0D7] rounded-2xl overflow-hidden">
+        <div className="bg-white border border-[#E8E0D7] rounded-xl overflow-hidden">
           <div className="grid grid-cols-[2.2fr_1.1fr_1fr_1fr] px-6 py-3.5 bg-[#FBF9F6] border-b border-[#EFE8DF] text-xs font-medium uppercase tracking-wider text-[#8B7B6E]">
             <span>Item</span>
             <span>In stock</span>

@@ -108,7 +108,7 @@ export default function UpdateStockModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[460px] bg-white rounded-3xl shadow-2xl border border-[#E8E0D7] overflow-hidden"
+        className="w-full max-w-[460px] bg-white rounded-2xl shadow-2xl border border-[#E8E0D7] overflow-hidden"
       >
         {/* Header */}
         <div className="px-6 py-4 border-b border-[#F0E9E1] flex items-center justify-between">
@@ -116,7 +116,7 @@ export default function UpdateStockModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 rounded-xl bg-[#F2ECE5] text-[#2B2119] hover:bg-[#E5DBD0] flex items-center justify-center cursor-pointer"
+            className="w-9 h-9 rounded-lg bg-[#F2ECE5] text-[#2B2119] hover:bg-[#E5DBD0] flex items-center justify-center cursor-pointer"
           >
             <RxCross2 size={18} />
           </button>
@@ -124,7 +124,7 @@ export default function UpdateStockModal({
 
         {/* Mode Switcher */}
         <div className="px-6 pt-4">
-          <div className="grid grid-cols-3 p-1 rounded-xl bg-[#EFEAE3] text-xs">
+          <div className="grid grid-cols-3 p-1 rounded-lg bg-[#EFEAE3] text-xs">
             {[
               { id: "add_stock", label: "Add stock" },
               { id: "set_stock", label: "Set stock" },
@@ -135,7 +135,7 @@ export default function UpdateStockModal({
                 type="button"
                 disabled={tab.id !== "new_item" && items.length === 0}
                 onClick={() => handleModeChange(tab.id)}
-                className={`py-2 rounded-lg transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                className={`py-2 rounded-md transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                   mode === tab.id
                     ? "bg-white text-[#2B2119] font-semibold shadow-xs"
                     : "text-[#8B7B6E] font-medium hover:text-[#2B2119]"
@@ -157,7 +157,7 @@ export default function UpdateStockModal({
                 <select
                   value={selectedId}
                   onChange={(e) => handleSelectItem(e.target.value)}
-                  className="w-full h-11 px-3.5 rounded-xl border border-[#E5DDD3] bg-[#FAF7F3] text-[#2B2119] focus:outline-none focus:border-[#6B4A35]"
+                  className="w-full h-11 px-3.5 rounded-lg border border-[#E5DDD3] bg-[#FAF7F3] text-[#2B2119] focus:outline-none focus:border-[#6B4A35]"
                 >
                   {items.map((it) => (
                     <option key={it.id} value={it.id}>
@@ -181,13 +181,13 @@ export default function UpdateStockModal({
                       value={quantity}
                       onChange={(e) => setQuantity(e.target.value)}
                       placeholder="1"
-                      className="w-full h-11 px-3.5 rounded-xl border border-[#E5DDD3] text-[#2B2119] text-base font-medium focus:outline-none focus:border-[#6B4A35]"
+                      className="w-full h-11 px-3.5 rounded-lg border border-[#E5DDD3] text-[#2B2119] text-base font-medium focus:outline-none focus:border-[#6B4A35]"
                     />
                   </div>
 
                   {/* Live calculation preview */}
                   {selectedItem && (
-                    <div className="rounded-xl bg-[#F3F8F4] border border-[#DCECE0] px-4 py-3 flex items-center justify-between text-xs">
+                    <div className="rounded-lg bg-[#F3F8F4] border border-[#DCECE0] px-4 py-3 flex items-center justify-between text-xs">
                       <span className="text-[#5C7263] tabular-nums">
                         {currentQty} {selectedItem.unit} + {parsedQty}{" "}
                         {selectedItem.unit}
@@ -212,7 +212,7 @@ export default function UpdateStockModal({
                       value={quantity}
                       onChange={(e) => setQuantity(e.target.value)}
                       placeholder="0"
-                      className="w-full h-11 px-3.5 rounded-xl border border-[#E5DDD3] text-[#2B2119] focus:outline-none focus:border-[#6B4A35]"
+                      className="w-full h-11 px-3.5 rounded-lg border border-[#E5DDD3] text-[#2B2119] focus:outline-none focus:border-[#6B4A35]"
                     />
                   </div>
 
@@ -226,7 +226,7 @@ export default function UpdateStockModal({
                       min="0"
                       value={lowThreshold}
                       onChange={(e) => setLowThreshold(e.target.value)}
-                      className="w-full h-11 px-3.5 rounded-xl border border-[#E5DDD3] text-[#2B2119] focus:outline-none focus:border-[#6B4A35]"
+                      className="w-full h-11 px-3.5 rounded-lg border border-[#E5DDD3] text-[#2B2119] focus:outline-none focus:border-[#6B4A35]"
                     />
                   </div>
                 </div>
@@ -244,7 +244,7 @@ export default function UpdateStockModal({
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   placeholder="e.g. Espresso beans"
-                  className="w-full h-11 px-3.5 rounded-xl border border-[#E5DDD3] text-[#2B2119] focus:outline-none focus:border-[#6B4A35]"
+                  className="w-full h-11 px-3.5 rounded-lg border border-[#E5DDD3] text-[#2B2119] focus:outline-none focus:border-[#6B4A35]"
                 />
               </div>
 
@@ -256,7 +256,7 @@ export default function UpdateStockModal({
                   <select
                     value={newCategory}
                     onChange={(e) => setNewCategory(e.target.value)}
-                    className="w-full h-11 px-3.5 rounded-xl border border-[#E5DDD3] bg-[#FAF7F3] text-[#2B2119] focus:outline-none focus:border-[#6B4A35]"
+                    className="w-full h-11 px-3.5 rounded-lg border border-[#E5DDD3] bg-[#FAF7F3] text-[#2B2119] focus:outline-none focus:border-[#6B4A35]"
                   >
                     {CATEGORIES.map((c) => (
                       <option key={c} value={c}>
@@ -273,7 +273,7 @@ export default function UpdateStockModal({
                   <select
                     value={newUnit}
                     onChange={(e) => setNewUnit(e.target.value)}
-                    className="w-full h-11 px-3.5 rounded-xl border border-[#E5DDD3] bg-[#FAF7F3] text-[#2B2119] focus:outline-none focus:border-[#6B4A35]"
+                    className="w-full h-11 px-3.5 rounded-lg border border-[#E5DDD3] bg-[#FAF7F3] text-[#2B2119] focus:outline-none focus:border-[#6B4A35]"
                   >
                     {UNITS.map((u) => (
                       <option key={u} value={u}>
@@ -297,7 +297,7 @@ export default function UpdateStockModal({
                     value={quantity}
                     onChange={(e) => setQuantity(e.target.value)}
                     placeholder="0"
-                    className="w-full h-11 px-3.5 rounded-xl border border-[#E5DDD3] text-[#2B2119] focus:outline-none focus:border-[#6B4A35]"
+                    className="w-full h-11 px-3.5 rounded-lg border border-[#E5DDD3] text-[#2B2119] focus:outline-none focus:border-[#6B4A35]"
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -311,7 +311,7 @@ export default function UpdateStockModal({
                     value={lowThreshold}
                     onChange={(e) => setLowThreshold(e.target.value)}
                     placeholder="5"
-                    className="w-full h-11 px-3.5 rounded-xl border border-[#E5DDD3] text-[#2B2119] focus:outline-none focus:border-[#6B4A35]"
+                    className="w-full h-11 px-3.5 rounded-lg border border-[#E5DDD3] text-[#2B2119] focus:outline-none focus:border-[#6B4A35]"
                   />
                 </div>
               </div>
@@ -322,13 +322,13 @@ export default function UpdateStockModal({
             <button
               type="button"
               onClick={onClose}
-              className="h-11 px-4 rounded-xl border border-[#E5DDD3] text-[#7A6B5D] font-medium hover:bg-[#FAF7F3] cursor-pointer"
+              className="h-11 px-4 rounded-lg border border-[#E5DDD3] text-[#7A6B5D] font-medium hover:bg-[#FAF7F3] cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="h-11 px-5 rounded-xl bg-[#6B4A35] hover:bg-[#583B29] text-white font-semibold transition cursor-pointer"
+              className="h-11 px-5 rounded-lg bg-[#6B4A35] hover:bg-[#583B29] text-white font-semibold transition cursor-pointer"
             >
               {mode === "new_item"
                 ? "Add item"

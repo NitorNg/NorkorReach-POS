@@ -39,11 +39,11 @@ export default defineConfig({
         name: "NokorReach POS",
         short_name: "NokorReach POS",
         description: "Point of Sale app for cashiers",
-        theme_color: "#ffffff",        // Match your app's header/status bar color
-        background_color: "#ffffff",   // Splash screen background color
-        display: "fullscreen",         // Hides browser URL bar so it feels like a native app
-        orientation: "landscape",      // Optional: remove or use "any" if cashiers rotate tablets
-        start_url: "/",                // Opens directly to your OrderDashboard route
+        theme_color: "#ffffff",      
+        background_color: "#ffffff",  
+        display: "fullscreen",       
+        orientation: "landscape",     
+        start_url: "/",                
         scope: "/",
         icons: [
           {
@@ -60,7 +60,7 @@ export default defineConfig({
             src: "maskable-icon-512x512.png",
             sizes: "512x512",
             type: "image/png",
-            purpose: "maskable",   // Lets Android crop the icon cleanly to circles/squircles
+            purpose: "maskable",   
           },
         ],
       },
