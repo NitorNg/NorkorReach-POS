@@ -1,29 +1,6 @@
 import React from "react";
 import { FiCheck } from "react-icons/fi";
 
-const BADGE_THEMES = {
-  terracotta: {
-    badge: "bg-[#B4532A] text-white border-[#B4532A]",
-    qty: "text-[#B4532A]",
-  },
-  caramel: {
-    badge: "bg-[#FEF3C7] text-[#92400E] border-[#F5C96B]",
-    qty: "text-[#A16207]",
-  },
-  cobalt: {
-    badge: "bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]",
-    qty: "text-[#1D4ED8]",
-  },
-  latte: {
-    badge: "bg-[#F3EAE0] text-[#2B2119] border-[#D9C8B6]",
-    qty: "text-[#6B4A35]",
-  },
-  charcoal: {
-    badge: "bg-[#2B2119] text-white border-[#2B2119]",
-    qty: "text-[#6B4A35]",
-  },
-};
-
 function getElapsedLabel(createdAt) {
   if (!createdAt) return "";
   const mins = Math.max(
@@ -36,11 +13,9 @@ function getElapsedLabel(createdAt) {
 export default function ActiveOrderCard({
   order,
   formatTime,
-  badgeTheme = "terracotta",
   onToggleComplete,
   onEditNumber,
 }) {
-  const theme = BADGE_THEMES[badgeTheme] || BADGE_THEMES.terracotta;
   const numFormatted =
     order.order_number != null ? String(order.order_number).padStart(2, "0") : null;
   const isDone = Boolean(order.is_completed);
@@ -73,7 +48,7 @@ export default function ActiveOrderCard({
               isDone
                 ? "bg-[#E7F6EC] text-[#15803D] border-[#C6EBD1]"
                 : numFormatted
-                  ? theme.badge
+                  ? "bg-[#B4532A] text-white border-[#B4532A]"
                   : "bg-[#FDF6EC] text-[#9A5B13] border-dashed border-[#D6A66B] hover:bg-[#FAECD7]"
             }`}
           >
@@ -134,7 +109,7 @@ export default function ActiveOrderCard({
           <div key={`${item.name}-${idx}`} className="flex items-start gap-3">
             <span
               className={`w-7 text-sm font-bold tabular-nums shrink-0 pt-0.5 ${
-                isDone ? "text-[#15803D]" : theme.qty
+                isDone ? "text-[#15803D]" : "text-[#B4532A]"
               }`}
             >
               {item.quantity}×

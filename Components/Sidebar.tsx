@@ -1,9 +1,13 @@
 import React from 'react'
 import { GiHamburgerMenu } from "react-icons/gi";
-import { ImCart } from "react-icons/im";
 import { Link, useLocation } from 'react-router-dom';
 
-export default function Sidebar(props) {
+interface SidebarProps {
+  isOpen : boolean;
+  onClose: () => void;
+}
+
+export default function Sidebar(props : SidebarProps) {
 
   const location = useLocation()
 
@@ -29,9 +33,9 @@ export default function Sidebar(props) {
           </div>
 
           <div className='flex flex-col content-center justify-between w-64 self-center mt-5 gap-1'>
-              <Link to={"/"} name="order" className= {`text-sm h-12 rounded-lg flex pl-5 justify-start items-center ${location.pathname === "/" ? "bg-[#964824] text-white" : ''}`}> Order</Link>
-              <Link to={"/history"} name="orderHistory" className= {`text-sm h-12 rounded-lg flex pl-5 justify-start items-center ${location.pathname === "/history" ? "bg-[#964824] text-white" : ''}`}>Order History</Link>
-              <Link to={"/inventory"} name="inventoryTab" className= {`text-sm h-12 rounded-lg flex pl-5 justify-start items-center ${location.pathname === "/inventory" ? "bg-[#964824] text-white" : ''}`}> Inventory</Link>
+              <Link to={"/"} className= {`text-sm h-12 rounded-lg flex pl-5 justify-start items-center ${location.pathname === "/" ? "bg-[#964824] text-white" : ''}`}> Order</Link>
+              <Link to={"/history"} className= {`text-sm h-12 rounded-lg flex pl-5 justify-start items-center ${location.pathname === "/history" ? "bg-[#964824] text-white" : ''}`}>Order History</Link>
+              <Link to={"/inventory"} className= {`text-sm h-12 rounded-lg flex pl-5 justify-start items-center ${location.pathname === "/inventory" ? "bg-[#964824] text-white" : ''}`}> Inventory</Link>
           </div>
         </div>
 

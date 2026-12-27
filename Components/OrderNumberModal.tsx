@@ -1,6 +1,18 @@
 import React from "react";
 import { RxCross2 } from "react-icons/rx";
 
+interface OrderNumberModalProps {
+  isOpen: boolean;
+  mode?: "confirm"| "edit" ;
+  usedNumbers: number[] | Set<number>;
+  currentNumber: number | null;
+  itemCount: number;
+  total: number;
+  totalSlots: number;
+  onSelect:(name: number | null) => void;
+  onClose: () => void;
+}
+
 export default function OrderNumberModal({
   isOpen,
   mode = "confirm", // "confirm" | "edit"
@@ -11,7 +23,7 @@ export default function OrderNumberModal({
   totalSlots = 20,
   onSelect,
   onClose,
-}) {
+} : OrderNumberModalProps) {
   if (!isOpen) return null;
 
   const usedSet = usedNumbers instanceof Set ? usedNumbers : new Set(usedNumbers);

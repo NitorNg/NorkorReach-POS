@@ -2,14 +2,13 @@ import React, { useEffect } from "react";
 import MenuItem from "./MenuItem";
 import Cart from "./Cart";
 import Navbar from "./Navbar";
-import useCart from "../src/hooks/useCart";
 import AddItemModal from "./AddItemModal";
-import useMenuItems from "../src/hooks/useMenuItems";
 import SugarModal from "./SugarModal"
 import ActiveOrdersDrawer from "./ActiveOrdersDrawer";
 import OrderNumberModal from "./OrderNumberModal";
 import { useOutletContext } from "react-router-dom";
 import useCategory from "../src/hooks/useCategory";
+
 function MenuDashboard() {
 
 // USESTATE HOOKS 
@@ -142,7 +141,6 @@ function toggleModalIsShown() {
       onClose={() => setOrdersDrawerOpen(false)}
       orders={queueOrders}
       formatTime={formatTime}
-      badgeTheme="terracotta"
       onToggleComplete={toggleOrderComplete}
       onEditNumber={(order) => setNumberPicker({ mode: "edit", order })}
       onClearCompleted={clearCompletedFromQueue}

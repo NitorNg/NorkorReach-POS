@@ -3,13 +3,26 @@ import { IoRefresh } from "react-icons/io5";
 import { GiHamburgerMenu } from "react-icons/gi";
 import Sidebar from './Sidebar';
 
-function Navbar({activeCategory, onCategoryChange, onRefetch, isRefetch, categories = []}) {
+interface Category {
+  id: string;
+  name: string;
+}
+
+interface NavbarProps {
+  activeCategory: string;
+  onCategoryChange: (name : string) => void;
+  onRefetch: () => void;
+  isRefetch: boolean;
+  categories: Category[];
+  
+}
+function Navbar({activeCategory, onCategoryChange, onRefetch, isRefetch, categories = []} : NavbarProps) {
 
   const [isOpen, setIsOpen] = React.useState(false)
   return (
     <nav className='flex gap-8 w-full mr-auto h-10 ml-6'>
       <button onClick={() => setIsOpen(prev => !prev)}><GiHamburgerMenu/></button>
-      {categories.map((category) => (
+      {categories.map((category: Category) => (
           <button 
           key={category.id} 
           onClick={() => onCategoryChange(category.name)}

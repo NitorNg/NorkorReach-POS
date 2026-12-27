@@ -7,7 +7,6 @@ export default function ActiveOrdersDrawer({
   onClose,
   orders = [],
   formatTime,
-  badgeTheme = "terracotta",
   onToggleComplete,
   onEditNumber,
   onClearCompleted,
@@ -90,7 +89,6 @@ export default function ActiveOrdersDrawer({
                         key={order.order_id}
                         order={order}
                         formatTime={formatTime}
-                        badgeTheme={badgeTheme}
                         onToggleComplete={onToggleComplete}
                         onEditNumber={onEditNumber}
                       />
@@ -125,7 +123,6 @@ export default function ActiveOrdersDrawer({
                         key={order.order_id}
                         order={order}
                         formatTime={formatTime}
-                        badgeTheme={badgeTheme}
                         onToggleComplete={onToggleComplete}
                         onEditNumber={onEditNumber}
                       />
@@ -144,7 +141,6 @@ export default function ActiveOrdersDrawer({
                     key={order.order_id}
                     order={order}
                     formatTime={formatTime}
-                    badgeTheme={badgeTheme}
                     onToggleComplete={onToggleComplete}
                     onEditNumber={onEditNumber}
                   />
@@ -176,7 +172,6 @@ export default function ActiveOrdersDrawer({
                       key={order.order_id}
                       order={order}
                       formatTime={formatTime}
-                      badgeTheme={badgeTheme}
                       onToggleComplete={onToggleComplete}
                       onEditNumber={onEditNumber}
                     />
