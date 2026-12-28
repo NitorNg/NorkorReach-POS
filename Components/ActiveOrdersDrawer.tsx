@@ -2,6 +2,31 @@ import React from "react";
 import { RxCross2 } from "react-icons/rx";
 import ActiveOrderCard from "./ActiveOrderCard";
 
+interface OrderItem {
+  name: string;
+  quantity: number;
+  sugar?: number | null;
+}
+
+interface Order {
+  order_number: number;
+  order_items: OrderItem[];
+  is_completed: boolean;
+  order_id: string;
+  created_at: string;
+  total: number;
+}
+
+interface ActiveOrdersDrawerProps {
+  isOpen: boolean;
+  onClose: () => void;
+  orders: Order[];
+  formatTime: (timestamp: string) => string;
+  onToggleComplete: (orderID: string) => void;
+  onEditNumber: (order: Order) => void;
+  onClearCompleted?: () => void;
+}
+
 export default function ActiveOrdersDrawer({
   isOpen,
   onClose,
@@ -10,8 +35,10 @@ export default function ActiveOrdersDrawer({
   onToggleComplete,
   onEditNumber,
   onClearCompleted,
-}) {
-  const [filter, setFilter] = React.useState("all"); // "all" | "active" | "done"
+} : ActiveOrdersDrawerProps) {
+
+  type FilterTab = "all" | "active" | "done"
+  const [filter, setFilter] = React.useState<FilterTab>("all") ; // "all" | "active" | "done"
 
   const activeOrders = orders.filter((o) => !o.is_completed);
   const doneOrders = orders.filter((o) => o.is_completed);
@@ -37,11 +64,11 @@ export default function ActiveOrdersDrawer({
 
           <div className="flex items-center gap-3">
             <div className="inline-flex rounded-xl p-1 bg-[#F2ECE5] text-xs">
-              {[
-                { id: "all", label: `All (${orders.length})` },
-                { id: "active", label: `Active (${activeOrders.length})` },
+              {([
+                { id: "all", label: `All (${orders.length})`, green: false},
+                { id: "active", label: `Active (${activeOrders.length})`, green: false},
                 { id: "done", label: `Completed (${doneOrders.length})`, green: true },
-              ].map((tab) => {
+              ] as const).map((tab) => {
                 const isActive = filter === tab.id;
                 return (
                   <button

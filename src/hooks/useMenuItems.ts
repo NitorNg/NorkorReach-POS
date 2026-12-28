@@ -1,8 +1,17 @@
 import React from 'react'
 import supabase from '../supabaseClient'
+
+interface MenuItems {
+    id: string;
+    name: string;
+    price: number;
+    quantity: number;
+    category_id: string;
+    url: string | null;
+}
 function useMenuItems() {
 
-    const [menuList, setMenuList] = React.useState(() => {
+    const [menuList, setMenuList] = React.useState<MenuItems[]>(() => {
         try {
             const saved = localStorage.getItem("menu_v1")
             return saved ? JSON.parse(saved) : []
@@ -21,6 +30,7 @@ function useMenuItems() {
           .from('products')
           .select('*')
           console.log(error)
+          if (!data) { return }
           setMenuList(data.map(data => ({id: data.id, name: data.name, price: data.price, quantity: 1, category_id:data.category_id, url: data.image_url})))
             
           localStorage.setItem("menu_v1", JSON.stringify(menuList))
@@ -36,7 +46,7 @@ function useMenuItems() {
 
     React.useEffect(() => {
         menuList.forEach((item) => {
-            if (!item.image_url) return;
+            if (!item.url) return;
             const img = new Image();
             img.src = item.url;
         })

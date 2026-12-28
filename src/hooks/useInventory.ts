@@ -1,7 +1,27 @@
 import React from "react";
 import supabase from "../supabaseClient";
 
-export function getStockStatus(item) {
+export interface InventoryItem {
+  id: string;
+  name: string;
+  category: string;
+  quantity: number;
+  unit: string;
+  low_threshold: number;
+  updated_at: string;
+}
+
+export type StockStatus = "out" | "low" | "in_stock";
+
+export interface NewInventoryItemInput {
+  name: string;
+  category: string;
+  quantity: number | string;
+  unit: string;
+  lowThreshold: number | string;
+}
+
+export function getStockStatus(item: InventoryItem): StockStatus {
   const qty = Number(item.quantity ?? 0);
   const threshold = Number(item.low_threshold ?? 0);
   if (qty <= 0) return "out";
@@ -9,11 +29,11 @@ export function getStockStatus(item) {
   return "in_stock";
 }
 
-export function formatShortDate(timestamp) {
+export function formatShortDate(timestamp?: string | null): string {
   if (!timestamp) return "—";
   const date = new Date(timestamp);
   const now = new Date();
-  const fmtDay = (d) =>
+  const fmtDay = (d: Date) =>
     d.toLocaleDateString("en-CA", { timeZone: "Asia/Phnom_Penh" });
 
   if (fmtDay(date) === fmtDay(now)) return "Today";
@@ -24,7 +44,7 @@ export function formatShortDate(timestamp) {
   });
 }
 
-export function formatLastUpdatedHeader(timestamp) {
+export function formatLastUpdatedHeader(timestamp?: string | null): string {
   if (!timestamp) return "—";
   const date = new Date(timestamp);
   const dayLabel = formatShortDate(timestamp);
@@ -37,7 +57,7 @@ export function formatLastUpdatedHeader(timestamp) {
 }
 
 export default function useInventory() {
-  const [items, setItems] = React.useState(() => {
+  const [items, setItems] = React.useState<InventoryItem[]>(() => {
     try {
       const saved = localStorage.getItem("inventory_items_v1");
       return saved ? JSON.parse(saved) : [];
@@ -72,7 +92,11 @@ export default function useInventory() {
     fetchInventory();
   }, [fetchInventory]);
 
-  async function updateItemStock(id, newQuantity, lowThreshold) {
+  async function updateItemStock(
+    id: string,
+    newQuantity: number | string,
+    lowThreshold?: number | string | null
+  ) {
     const now = new Date().toISOString();
     const payload = {
       quantity: Number(newQuantity),
@@ -92,7 +116,13 @@ export default function useInventory() {
     if (error) console.error("Failed to update stock:", error);
   }
 
-  async function addInventoryItem({ name, category, quantity, unit, lowThreshold }) {
+  async function addInventoryItem({
+    name,
+    category,
+    quantity,
+    unit,
+    lowThreshold,
+  }: NewInventoryItemInput) {
     const { data, error } = await supabase
       .from("inventory_items")
       .insert({

@@ -2,8 +2,34 @@ import React from "react"
 import supabase from "../supabaseClient";
 function useCart () {
 
+interface CartItem {
+  name: string;
+  id: string;
+  quantity: number;
+  price: number;
+  sugar: number;
+}
+
+interface OrderItem {
+  name: string;
+  price: number;
+  quantity: number;
+  sugar: number;
+
+}
+
+interface Order {
+  order_id: string;
+  created_at: string;
+  total: number;
+  order_number: number | null;
+  is_completed: boolean;
+  order_items: OrderItem[];
+}
+
+  
 // STATE HOOKS
-   const [cart, setCart] = React.useState([]);
+   const [cart, setCart] = React.useState<CartItem[]>([]);
    const [orderSuccess, setOrderSuccess] = React.useState(false);
    const [isLoading, setIsLoading ] = React.useState(false);
    const [orderError, setOrderError] = React.useState(false)
@@ -21,18 +47,18 @@ function useCart () {
     setCart([])
   }
 
-  function addQuantity (item) {
+  function addQuantity (item: CartItem) {
     setCart((prevCart) => prevCart.map((cartItem) => 
     (cartItem.id === item.id && cartItem.sugar === item.sugar) ? {...cartItem, quantity: cartItem.quantity + 1} : cartItem))
   }
 
-  function removeQuantity (item) {
+  function removeQuantity (item: CartItem) {
     setCart((prevCart) => prevCart.map((cartItem) => 
     (cartItem.id === item.id && cartItem.sugar === item.sugar) ? {...cartItem, quantity: cartItem.quantity - 1,} : cartItem))
 
   }
 
-  function addToCart(item) {
+  function addToCart(item: CartItem) {
     setOrderError(false)
     if (cart.find((cartItem) => cartItem.id === item.id && cartItem.sugar === item.sugar)){
     setCart((prevCart) => prevCart.map((cartItem) => (cartItem.id === item.id && cartItem.sugar === item.sugar) ? {...cartItem, quantity: cartItem.quantity + 1} : cartItem  ))
@@ -50,7 +76,7 @@ function useCart () {
       cart.splice(index, 1)
     }
 
-  async function sendCart (orderNumber = null, onOrderCreated) {
+  async function sendCart (orderNumber: number | null = null, onOrderCreated: (order: Order) => void) {
 
     if (cart.length > 0) {
       setIsLoading(true)

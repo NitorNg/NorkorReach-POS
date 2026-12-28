@@ -4,7 +4,28 @@ import { AiOutlinePlus } from "react-icons/ai";
 import { GoTrash } from "react-icons/go";
 import { HiOutlineClipboardList } from "react-icons/hi";
 
-function Cart(props) {
+interface CartItem {
+  name: string;
+  id: string;
+  quantity: number;
+  price: number;
+  sugar: number;
+}
+
+interface CartProps {
+  cart: CartItem[];
+  onAdd: (items: CartItem) => void;
+  onRemove: (items: CartItem) => void;
+  onOpenOrders: () => void;
+  activeOrderCount: number;
+  handleClear: () => void;
+  sum: number;
+  orderSuccess: boolean;
+  isLoading: boolean;
+  orderError: boolean;
+  handleConfirm: () => void;}
+
+function Cart(props: CartProps) {
 
   const LiveCart = props.cart.map((items) => (
     <div key={items.id} className='p-4 border-b  border-gray-200'>

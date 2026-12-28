@@ -1,8 +1,29 @@
 import React from 'react'
 import supabase from '../supabaseClient'
 
+interface Range {
+  startDate: null | string | Date;
+  endDate: null | string | Date;
+}
+interface OrderItem {
+  name: string;
+  price: number;
+  quantity: number;
+  sugar: number;
+
+}
+
+interface Order {
+  order_id: string;
+  created_at: string;
+  total: number;
+  order_number: number | null;
+  is_completed: boolean;
+  order_items: OrderItem[];
+}
+
 function useOrderHistory() {
-        const [orderList, setOrderList] = React.useState(() => {
+        const [orderList, setOrderList] = React.useState<Order[]>(() => {
           try {
               const saved = localStorage.getItem("order_list")
               return saved ? JSON.parse(saved) : []
@@ -14,11 +35,11 @@ function useOrderHistory() {
         const [filterDate, setFilterDate] = React.useState(
           new Date().toLocaleDateString('en-CA', {timeZone: 'Asia/Phnom_Penh'})
         )
-        const [range, setRange] = React.useState({ startDate: null, endDate: null });
+        const [range, setRange] = React.useState<Range>({ startDate: null, endDate: null });
         const [isRefetch, setIsRefetch] = React.useState(false)
-        const [hiddenCompletedIds, setHiddenCompletedIds] = React.useState([])
+        const [hiddenCompletedIds, setHiddenCompletedIds] = React.useState<string[]>([])
 
-        function syncCache(nextList) {
+        function syncCache(nextList : Order[]) {
           const isDefaultToday = !range.startDate && !range.endDate
           if (isDefaultToday) {
             try {
@@ -70,7 +91,14 @@ function useOrderHistory() {
           return;
         }
 
-        setOrderList(data);
+        setOrderList(data.map((data) => ({
+          order_id: data.order_id,
+          created_at: data.created_at,
+          total: data.total,
+          order_number: data.order_number,
+          is_completed: data.is_completed,
+          order_items: data.order_items
+        })))
 
         const isDefaultToday = !range.startDate && !range.endDate
         if (isDefaultToday) {
@@ -90,21 +118,21 @@ function useOrderHistory() {
         fetchOrderItems();
       }, [range]);
       
-        function formatTime (timestamp) {
+        function formatTime (timestamp: string) {
           return new Date(timestamp).toLocaleString("en-US", {
             timeZone: "Asia/Phnom_Penh",
             timeStyle: "short",
           });
         }
 
-        function formatDate(timestamp) { 
+        function formatDate(timestamp: string) { 
           return new Date(timestamp).toLocaleDateString("en-US", {
               timeZone : "Asia/Phnom_Penh",
               dateStyle: "full" ,
           });
         } 
 
-        const grouped = orderList.reduce((box, current) => {
+        const grouped = orderList.reduce<Record<string, Order[]>>((box, current) => {
 
           const key = formatDate(current.created_at)
           if (!box[key]) {
@@ -117,7 +145,7 @@ function useOrderHistory() {
       
       const orderListFormatted = Object.entries(grouped)
 
-      function prependOrder(newOrder) {
+      function prependOrder(newOrder: Order) {
         setOrderList((prev) => {
           const next = [newOrder, ...prev]
           syncCache(next)
@@ -125,7 +153,7 @@ function useOrderHistory() {
         })
       }
 
-      async function toggleOrderComplete(orderId) {
+      async function toggleOrderComplete(orderId: string) {
         const target = orderList.find((o) => o.order_id === orderId)
         if (!target) return
         const nextVal = !target.is_completed
@@ -148,7 +176,7 @@ function useOrderHistory() {
         }
       }
 
-      async function updateOrderNumber(orderId, orderNumber) {
+      async function updateOrderNumber(orderId : string, orderNumber: number) {
         setOrderList((prev) => {
           const next = prev.map((o) =>
             o.order_id === orderId ? { ...o, order_number: orderNumber } : o

@@ -1,7 +1,29 @@
 import React from "react";
 import { FiCheck } from "react-icons/fi";
 
-function getElapsedLabel(createdAt) {
+interface OrderItem {
+  name: string;
+  quantity: number;
+  sugar?: number | null;
+}
+
+interface Order {
+  order_number: number;
+  order_items: OrderItem[];
+  is_completed: boolean;
+  order_id: string;
+  created_at: string;
+  total: number;
+}
+
+interface ActiveOrderCardProps {
+  order: Order;
+  formatTime?: (timestamp: string) => string;
+  onToggleComplete: (orderId: string) => void;
+  onEditNumber: (order: Order) => void;
+}
+
+function getElapsedLabel(createdAt?: string | null) {
   if (!createdAt) return "";
   const mins = Math.max(
     0,
@@ -15,7 +37,8 @@ export default function ActiveOrderCard({
   formatTime,
   onToggleComplete,
   onEditNumber,
-}) {
+}:ActiveOrderCardProps) {
+
   const numFormatted =
     order.order_number != null ? String(order.order_number).padStart(2, "0") : null;
   const isDone = Boolean(order.is_completed);
