@@ -1,13 +1,14 @@
 import React from "react";
 import Sidebar from "./Sidebar";
 import { GiHamburgerMenu } from "react-icons/gi";
-import useOrderHistory from "../src/hooks/useOrderHistory";
 import Datepicker from "react-tailwindcss-datepicker";
 import { HiOutlineRefresh } from "react-icons/hi";
 import { useOutletContext } from "react-router-dom";
+import type { OutletContextType } from "./Layout";
 
 export default function OrderHistory() {
-  const {orderState} = useOutletContext()
+
+  const {orderState} = useOutletContext<OutletContextType>()
   const [isOpen, setIsOpen] = React.useState(false);
   const [listShown, setListShown] = React.useState(false);
   const {
@@ -16,9 +17,6 @@ export default function OrderHistory() {
     orderList,
     orderListFormatted,
     formatTime,
-    formatDate,
-    filterDate,
-    setFilterDate,
     isRefetch,
     refetch,
   } = orderState;
@@ -174,10 +172,9 @@ export default function OrderHistory() {
           </div>
 
           <Datepicker
-            classNames="full "
             placeholder="Today"
             value={range}
-            onChange={(newValue) => setRange(newValue)}
+            onChange={(newValue) => setRange(newValue ?? { startDate: null, endDate: null })}
             displayFormat="DD/MM/YYYY"
             useRange={false}
             showShortcuts={true}

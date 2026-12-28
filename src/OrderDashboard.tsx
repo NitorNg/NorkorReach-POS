@@ -2,7 +2,7 @@ import React from "react";
 import "./index.css";
 import MenuDashboard from "../Components/MenuDashboard";
 
-function OrderDashboard(props) {
+function OrderDashboard() {
   return (
     <div>
       <MenuDashboard />

@@ -8,7 +8,7 @@ interface OrderNumberModalProps {
   currentNumber: number | null;
   itemCount: number;
   total: number;
-  totalSlots: number;
+  totalSlots?: number;
   onSelect:(name: number | null) => void;
   onClose: () => void;
 }

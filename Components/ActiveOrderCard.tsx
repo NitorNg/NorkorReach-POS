@@ -1,20 +1,6 @@
 import React from "react";
 import { FiCheck } from "react-icons/fi";
-
-interface OrderItem {
-  name: string;
-  quantity: number;
-  sugar?: number | null;
-}
-
-interface Order {
-  order_number: number;
-  order_items: OrderItem[];
-  is_completed: boolean;
-  order_id: string;
-  created_at: string;
-  total: number;
-}
+import type { Order } from "../src/types";
 
 interface ActiveOrderCardProps {
   order: Order;

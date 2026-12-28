@@ -2,8 +2,8 @@ import React from 'react'
 import supabase from '../supabaseClient'
 
 interface Range {
-  startDate: null | string | Date;
-  endDate: null | string | Date;
+  startDate: null |Date;
+  endDate: null | Date;
 }
 interface OrderItem {
   name: string;
@@ -51,7 +51,7 @@ function useOrderHistory() {
         }
 
         // fetching orders
-        async function fetchOrderItems() {
+        const fetchOrderItems = React.useCallback(async () => {
           setIsRefetch(true)
           
           let query = supabase
@@ -112,11 +112,11 @@ function useOrderHistory() {
         setIsRefetch(false)
       }
 
-      }
+      }, [range])
         
       React.useEffect(() => {
         fetchOrderItems();
-      }, [range]);
+      }, [fetchOrderItems]);
       
         function formatTime (timestamp: string) {
           return new Date(timestamp).toLocaleString("en-US", {
@@ -176,7 +176,7 @@ function useOrderHistory() {
         }
       }
 
-      async function updateOrderNumber(orderId : string, orderNumber: number) {
+      async function updateOrderNumber(orderId : string, orderNumber: number | null) {
         setOrderList((prev) => {
           const next = prev.map((o) =>
             o.order_id === orderId ? { ...o, order_number: orderNumber } : o

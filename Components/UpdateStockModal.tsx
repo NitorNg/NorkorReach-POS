@@ -1,6 +1,46 @@
 import React from "react";
 import { RxCross2 } from "react-icons/rx";
 
+interface NewInventoryItem {
+  name: string;
+  category: string;
+  quantity: number | string;
+  unit: string;
+  lowThreshold: string | number;
+}
+
+interface InventoryItem {
+  id: string;
+  name: string;
+  category: string;
+  quantity: number | string;
+  unit: string;
+  low_threshold: string | number;
+}
+
+interface Item {
+  name: string;
+  id: string;
+  quantity: number;
+  low_threshold: string | number;
+  unit: string;
+}
+
+interface UpdateStockModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  items: Item[];
+  initialItem : InventoryItem | null;
+  initialMode: "add_stock" | "set_stock" | "new_item" 
+  onUpdateStock: (
+    id: string,
+    newQuantity: number | string,
+    lowThreshold?: string | number | null
+    ) => Promise<void>;
+  
+  onAddItem: (item: NewInventoryItem) => Promise<void>,
+}
+
 const CATEGORIES = [
   "Coffee",
   "Dairy",
@@ -11,7 +51,7 @@ const CATEGORIES = [
 
 const UNITS = ["kg", "g", "L", "mL", "pcs", "bags", "boxes"];
 
-function cleanNumber(n) {
+function cleanNumber(n: number) {
   return Math.round(n * 1000) / 1000;
 }
 
@@ -20,10 +60,10 @@ export default function UpdateStockModal({
   onClose,
   items = [],
   initialItem = null,
-  initialMode = "add_stock", // "add_stock" | "set_stock" | "new_item"
+  initialMode = "add_stock" , // "add_stock" | "set_stock" | "new_item"
   onUpdateStock,
   onAddItem,
-}) {
+} : UpdateStockModalProps) {
   const [mode, setMode] = React.useState(initialMode);
   const [selectedId, setSelectedId] = React.useState("");
   const [quantity, setQuantity] = React.useState("");
@@ -59,7 +99,7 @@ export default function UpdateStockModal({
   const parsedQty = Number(quantity) || 0;
   const newTotalPreview = cleanNumber(currentQty + parsedQty);
 
-  function handleSelectItem(id) {
+  function handleSelectItem(id: string) {
     setSelectedId(id);
     const found = items.find((i) => i.id === id);
     if (found) {
@@ -68,7 +108,7 @@ export default function UpdateStockModal({
     }
   }
 
-  function handleModeChange(nextMode) {
+  function handleModeChange(nextMode: "add_stock" | "set_stock" | "new_item") {
     setMode(nextMode);
     if (nextMode === "add_stock") {
       setQuantity("");
@@ -79,7 +119,7 @@ export default function UpdateStockModal({
     }
   }
 
-  async function handleSubmit(e) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (mode === "add_stock" && selectedItem) {
       const added = Number(quantity);
@@ -87,7 +127,7 @@ export default function UpdateStockModal({
       const nextTotal = cleanNumber(currentQty + added);
       await onUpdateStock(selectedItem.id, nextTotal);
     } else if (mode === "set_stock" && selectedItem) {
-      await onUpdateStock(selectedItem.id, quantity, lowThreshold);
+      await onUpdateStock(selectedItem.id, Number(quantity), lowThreshold);
     } else if (mode === "new_item") {
       if (!newName.trim()) return;
       await onAddItem({
@@ -125,11 +165,11 @@ export default function UpdateStockModal({
         {/* Mode Switcher */}
         <div className="px-6 pt-4">
           <div className="grid grid-cols-3 p-1 rounded-lg bg-[#EFEAE3] text-xs">
-            {[
+            {([
               { id: "add_stock", label: "Add stock" },
               { id: "set_stock", label: "Set stock" },
               { id: "new_item", label: "+ New item" },
-            ].map((tab) => (
+            ] as const).map((tab) => (
               <button
                 key={tab.id}
                 type="button"

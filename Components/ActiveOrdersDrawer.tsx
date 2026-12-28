@@ -1,21 +1,7 @@
 import React from "react";
 import { RxCross2 } from "react-icons/rx";
 import ActiveOrderCard from "./ActiveOrderCard";
-
-interface OrderItem {
-  name: string;
-  quantity: number;
-  sugar?: number | null;
-}
-
-interface Order {
-  order_number: number;
-  order_items: OrderItem[];
-  is_completed: boolean;
-  order_id: string;
-  created_at: string;
-  total: number;
-}
+import type { Order } from "../src/types";
 
 interface ActiveOrdersDrawerProps {
   isOpen: boolean;

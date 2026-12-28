@@ -17,6 +17,23 @@ const CATEGORY_TABS = [
   "Packaging",
 ];
 
+type StatusFilter = null | "low"  | "out"
+
+interface InventoryItem {
+  id: string;
+  name: string;
+  category: string;
+  quantity: number | string;
+  unit: string;
+  low_threshold: string | number;
+}
+
+interface ModalState {
+  open: boolean;
+  item: InventoryItem | null;
+  mode: "add_stock" | "set_stock" | "new_item" ;
+}
+
 const STATUS_STYLE = {
   in_stock: {
     label: "In stock",
@@ -35,9 +52,9 @@ const STATUS_STYLE = {
 export default function Inventory() {
   const [sidebarOpen, setSidebarOpen] = React.useState(false);
   const [activeCategory, setActiveCategory] = React.useState("All");
-  const [statusFilter, setStatusFilter] = React.useState(null); // null | "low" | "out"
+  const [statusFilter, setStatusFilter] = React.useState<StatusFilter>(null); // null | "low" | "out"
   const [search, setSearch] = React.useState("");
-  const [modalState, setModalState] = React.useState({
+  const [modalState, setModalState] = React.useState<ModalState>({
     open: false,
     item: null,
     mode: "add_stock",
@@ -47,7 +64,7 @@ export default function Inventory() {
 
   const lowCount = items.filter((i) => getStockStatus(i) === "low").length;
   const outCount = items.filter((i) => getStockStatus(i) === "out").length;
-  const latestUpdatedAt = items.reduce((latest, item) => {
+  const latestUpdatedAt = items.reduce<string | null>((latest, item) => {
     if (!item.updated_at) return latest;
     return !latest || new Date(item.updated_at) > new Date(latest)
       ? item.updated_at

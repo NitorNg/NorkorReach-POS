@@ -70,13 +70,13 @@ interface Order {
  const sum = cart.reduce((acc, curr) => acc + curr.price * curr.quantity, 0);     
   console.log("Total Sum:", sum)     
      
-  let index = cart.findIndex((item) => item.quantity === 0)     
+  const index = cart.findIndex((item) => item.quantity === 0)     
     console.log(`index: ${index}`)
     if (index !== -1) {
       cart.splice(index, 1)
     }
 
-  async function sendCart (orderNumber: number | null = null, onOrderCreated: (order: Order) => void) {
+  async function sendCart (orderNumber: number | null = null, onOrderCreated?: (order: Order) => void) {
 
     if (cart.length > 0) {
       setIsLoading(true)
