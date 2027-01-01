@@ -3,6 +3,8 @@ import { AiOutlineMinus } from "react-icons/ai";
 import { AiOutlinePlus } from "react-icons/ai";
 import { GoTrash } from "react-icons/go";
 import { HiOutlineClipboardList } from "react-icons/hi";
+import type { SweetenerType } from "../src/types";
+import { parseOrderItemDisplay } from "../src/utils/orderItemFormat";
 
 interface CartItem {
   name: string;
@@ -10,6 +12,8 @@ interface CartItem {
   quantity: number;
   price: number;
   sugar: number;
+  extraShots?: number;
+  sweetener?: SweetenerType;
 }
 
 interface CartProps {
@@ -27,12 +31,15 @@ interface CartProps {
 
 function Cart(props: CartProps) {
 
-  const LiveCart = props.cart.map((items) => (
-    <div key={items.id} className='p-4 border-b  border-gray-200'>
+  const LiveCart = props.cart.map((items) => {
+    const { displayName, shotLabel, sweetnessLabel } = parseOrderItemDisplay(items)
+    const detail = [shotLabel, sweetnessLabel].filter(Boolean).join(" · ")
+    return (
+    <div key={`${items.id}-${items.sugar}-${items.sweetener ?? "Regular"}-${items.extraShots ?? 0}`} className='p-4 border-b  border-gray-200'>
       <div className='flex justify-between'>
         <div className='pb-5 flex flex-col'>
-          <div>{items.name}</div>
-          {items.sugar > -1 && <div className='border-l text-gray-500 flex justify-center w-35 ml-2'>Sugar {items.sugar}%</div>}
+          <div>{displayName}</div>
+          {detail && <div className='border-l text-gray-500 pl-2.5 ml-2 text-xs'>{detail}</div>}
         </div>
         <div>
           {items.price.toLocaleString()}៛
@@ -47,7 +54,7 @@ function Cart(props: CartProps) {
         
 
     </div>
-  ))
+  )})
 
   return (
     <div className='border border-gray-200 p-2 w-[360px] bg-white h-screen overflow-hidden'>

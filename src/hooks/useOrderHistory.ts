@@ -19,7 +19,26 @@ interface Order {
   total: number;
   order_number: number | null;
   is_completed: boolean;
+  completed_at?: string | null;
   order_items: OrderItem[];
+}
+
+const TIME_FORMATTER = new Intl.DateTimeFormat("en-US", {
+  timeZone: "Asia/Phnom_Penh",
+  timeStyle: "short",
+})
+
+const DATE_FORMATTER = new Intl.DateTimeFormat("en-US", {
+  timeZone: "Asia/Phnom_Penh",
+  dateStyle: "full",
+})
+
+function readCompletedMap(): Record<string, string> {
+  try {
+    return JSON.parse(localStorage.getItem("order_completed_at_v1") || "{}")
+  } catch {
+    return {}
+  }
 }
 
 function useOrderHistory() {
@@ -91,19 +110,24 @@ function useOrderHistory() {
           return;
         }
 
-        setOrderList(data.map((data) => ({
+        const completedMap = readCompletedMap()
+        const mappedOrders: Order[] = data.map((data) => ({
           order_id: data.order_id,
           created_at: data.created_at,
           total: data.total,
           order_number: data.order_number,
           is_completed: data.is_completed,
+          completed_at: data.is_completed
+            ? (completedMap[data.order_id] ?? data.created_at)
+            : null,
           order_items: data.order_items
-        })))
+        }))
+        setOrderList(mappedOrders)
 
         const isDefaultToday = !range.startDate && !range.endDate
         if (isDefaultToday) {
           try {
-            localStorage.setItem("order_list", JSON.stringify(data))
+            localStorage.setItem("order_list", JSON.stringify(mappedOrders))
           } catch (storageError) {
             console.error('Failed to cache orders:', storageError)
           }
@@ -118,18 +142,12 @@ function useOrderHistory() {
         fetchOrderItems();
       }, [fetchOrderItems]);
       
-        function formatTime (timestamp: string) {
-          return new Date(timestamp).toLocaleString("en-US", {
-            timeZone: "Asia/Phnom_Penh",
-            timeStyle: "short",
-          });
-        }
+        const formatTime = React.useCallback((timestamp: string) => {
+          return TIME_FORMATTER.format(new Date(timestamp));
+        }, []);
 
         function formatDate(timestamp: string) { 
-          return new Date(timestamp).toLocaleDateString("en-US", {
-              timeZone : "Asia/Phnom_Penh",
-              dateStyle: "full" ,
-          });
+          return DATE_FORMATTER.format(new Date(timestamp));
         } 
 
         const grouped = orderList.reduce<Record<string, Order[]>>((box, current) => {
@@ -157,10 +175,23 @@ function useOrderHistory() {
         const target = orderList.find((o) => o.order_id === orderId)
         if (!target) return
         const nextVal = !target.is_completed
+        const completedAt = nextVal ? new Date().toISOString() : null
+
+        const completedMap = readCompletedMap()
+        if (nextVal && completedAt) {
+          completedMap[orderId] = completedAt
+        } else {
+          delete completedMap[orderId]
+        }
+        try {
+          localStorage.setItem("order_completed_at_v1", JSON.stringify(completedMap))
+        } catch (storageError) {
+          console.error('Failed to save completion timestamp:', storageError)
+        }
 
         setOrderList((prev) => {
           const next = prev.map((o) =>
-            o.order_id === orderId ? { ...o, is_completed: nextVal } : o
+            o.order_id === orderId ? { ...o, is_completed: nextVal, completed_at: completedAt } : o
           )
           syncCache(next)
           return next
@@ -202,8 +233,9 @@ function useOrderHistory() {
         setHiddenCompletedIds((prev) => [...new Set([...prev, ...doneIds])])
       }
 
-      const queueOrders = orderList.filter(
-        (o) => !hiddenCompletedIds.includes(o.order_id)
+      const queueOrders = React.useMemo(
+        () => orderList.filter((o) => !hiddenCompletedIds.includes(o.order_id)),
+        [orderList, hiddenCompletedIds]
       )
   
   return {

@@ -1,4 +1,5 @@
 import React from "react";
+import { FiCheck } from "react-icons/fi";
 import { RxCross2 } from "react-icons/rx";
 import ActiveOrderCard from "./ActiveOrderCard";
 import type { Order } from "../src/types";
@@ -25,23 +26,74 @@ export default function ActiveOrdersDrawer({
 
   type FilterTab = "all" | "active" | "done"
   const [filter, setFilter] = React.useState<FilterTab>("all") ; // "all" | "active" | "done"
+  const [pendingUndoOrder, setPendingUndoOrder] = React.useState<Order | null>(null);
+  const [completionToast, setCompletionToast] = React.useState<string | null>(null);
+  const toastTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const activeOrders = orders.filter((o) => !o.is_completed);
-  const doneOrders = orders.filter((o) => o.is_completed);
+  React.useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  function handleDrawerClose() {
+    setPendingUndoOrder(null);
+    onClose();
+  }
+
+  const handleToggleCompleteRequest = React.useCallback((orderId: string) => {
+    const target = orders.find((o) => o.order_id === orderId);
+    if (!target) return;
+
+    if (!target.is_completed) {
+      onToggleComplete(orderId);
+      const label =
+        target.order_number != null
+          ? `Order #${String(target.order_number).padStart(2, "0")}`
+          : "Order";
+      setCompletionToast(`${label} completed successfully!`);
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = setTimeout(() => {
+        setCompletionToast(null);
+      }, 2500);
+    } else {
+      setPendingUndoOrder(target);
+    }
+  }, [orders, onToggleComplete]);
+
+  const { activeOrders, doneOrders } = React.useMemo(() => {
+    const active: Order[] = [];
+    const doneWithTime: { order: Order; time: number }[] = [];
+    for (const o of orders) {
+      if (o.is_completed) {
+        const ts = Date.parse(o.completed_at || o.created_at) || 0;
+        doneWithTime.push({ order: o, time: ts });
+      } else {
+        active.push(o);
+      }
+    }
+    doneWithTime.sort((a, b) => b.time - a.time);
+    return {
+      activeOrders: active,
+      doneOrders: doneWithTime.map((d) => d.order),
+    };
+  }, [orders]);
 
   return (
+    <>
     <div
-      onClick={onClose}
-      className={`fixed inset-0 z-40 flex justify-end bg-[#2B1F17]/35 transition-opacity duration-200 ${
+      onClick={handleDrawerClose}
+      aria-hidden="true"
+      className={`fixed inset-0 z-40 bg-[#2B1F17]/35 transition-opacity duration-200 ease-out will-change-[opacity] ${
         isOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
       }`}
+    />
+    <div
+      aria-hidden={!isOpen}
+      className={`fixed top-0 right-0 bottom-0 z-40 w-[760px] max-w-[92vw] bg-[#F5F1EB] shadow-xl border-l border-[#E5DBD0] flex flex-col transform-gpu will-change-transform transition-transform duration-200 ease-out ${
+        isOpen ? "translate-x-0 pointer-events-auto" : "translate-x-full pointer-events-none"
+      }`}
     >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className={`w-[760px] max-w-[92vw] h-full bg-[#F5F1EB] shadow-2xl border-l border-[#E5DBD0] flex flex-col transition-transform duration-200 ease-out ${
-          isOpen ? "translate-x-0" : "translate-x-full"
-        }`}
-      >
         {/* Single-Row Header */}
         <div className="px-6 py-4 bg-white border-b border-[#EAE2D9] shrink-0 flex items-center justify-between gap-4">
           <h3 className="text-xl font-bold tracking-tight text-[#2B2119]">
@@ -77,7 +129,7 @@ export default function ActiveOrdersDrawer({
 
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleDrawerClose}
               className="w-9 h-9 rounded-xl bg-[#F2ECE5] text-[#2B2119] hover:bg-[#E5DBD0] flex items-center justify-center transition cursor-pointer"
               aria-label="Close Active Orders"
             >
@@ -102,7 +154,7 @@ export default function ActiveOrdersDrawer({
                         key={order.order_id}
                         order={order}
                         formatTime={formatTime}
-                        onToggleComplete={onToggleComplete}
+                        onToggleComplete={handleToggleCompleteRequest}
                         onEditNumber={onEditNumber}
                       />
                     ))}
@@ -136,7 +188,7 @@ export default function ActiveOrdersDrawer({
                         key={order.order_id}
                         order={order}
                         formatTime={formatTime}
-                        onToggleComplete={onToggleComplete}
+                        onToggleComplete={handleToggleCompleteRequest}
                         onEditNumber={onEditNumber}
                       />
                     ))}
@@ -154,7 +206,7 @@ export default function ActiveOrdersDrawer({
                     key={order.order_id}
                     order={order}
                     formatTime={formatTime}
-                    onToggleComplete={onToggleComplete}
+                    onToggleComplete={handleToggleCompleteRequest}
                     onEditNumber={onEditNumber}
                   />
                 ))}
@@ -185,7 +237,7 @@ export default function ActiveOrdersDrawer({
                       key={order.order_id}
                       order={order}
                       formatTime={formatTime}
-                      onToggleComplete={onToggleComplete}
+                      onToggleComplete={handleToggleCompleteRequest}
                       onEditNumber={onEditNumber}
                     />
                   ))}
@@ -197,7 +249,64 @@ export default function ActiveOrdersDrawer({
               </div>
             ))}
         </div>
-      </div>
+        {completionToast && (
+          <div className="pointer-events-none absolute bottom-5 left-1/2 -translate-x-1/2 z-50">
+            <div className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#2B2119] text-white text-xs font-medium shadow-lg whitespace-nowrap">
+              <span className="w-5 h-5 rounded-full bg-[#16A34A] text-white flex items-center justify-center shrink-0">
+                <FiCheck size={12} strokeWidth={3} />
+              </span>
+              <span>{completionToast}</span>
+            </div>
+          </div>
+        )}
     </div>
+
+    {isOpen && pendingUndoOrder && (
+      <div
+        onClick={(e) => {
+          e.stopPropagation();
+          setPendingUndoOrder(null);
+        }}
+        className="fixed inset-0 z-50 flex items-center justify-center bg-[#2B1F17]/40 backdrop-blur-[1px] p-6"
+      >
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="w-full max-w-[380px] bg-white rounded-2xl shadow-2xl border border-[#E5DBD0] p-6 space-y-4"
+        >
+          <div className="space-y-1.5">
+            <h4 className="text-base font-bold text-[#2B2119]">
+              Undo Completed Order?
+            </h4>
+            <p className="text-sm text-[#7A6B5D]">
+              Move{" "}
+              {pendingUndoOrder.order_number != null
+                ? `Order #${String(pendingUndoOrder.order_number).padStart(2, "0")}`
+                : "this order"}{" "}
+              back to active orders?
+            </p>
+          </div>
+          <div className="flex justify-end gap-2.5 pt-1">
+            <button
+              type="button"
+              onClick={() => setPendingUndoOrder(null)}
+              className="h-10 px-4 rounded-xl border border-[#E5DDD3] text-sm font-medium text-[#7A6B5D] hover:bg-[#FAF7F3] transition cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onToggleComplete(pendingUndoOrder.order_id);
+                setPendingUndoOrder(null);
+              }}
+              className="h-10 px-4 rounded-xl bg-[#6B4A35] hover:bg-[#583B29] text-sm font-semibold text-white transition cursor-pointer"
+            >
+              Undo Complete
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
+    </>
   );
 }

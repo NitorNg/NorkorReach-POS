@@ -5,6 +5,7 @@ import Datepicker from "react-tailwindcss-datepicker";
 import { HiOutlineRefresh } from "react-icons/hi";
 import { useOutletContext } from "react-router-dom";
 import type { OutletContextType } from "./Layout";
+import { parseOrderItemDisplay } from "../src/utils/orderItemFormat";
 
 export default function OrderHistory() {
 
@@ -44,23 +45,28 @@ export default function OrderHistory() {
                 </div>
 
                 {/* Second Part */}
-                <div className="flex flex-col border-b border-gray-500 h-35 overflow-y-auto pt-2">
-                  {order.order_items.map((item, index) => {
+                <div className="flex flex-col border-b border-gray-500 h-35 overflow-y-auto pt-2 gap-1.5">
+                  {order.order_items.map((item, idx) => {
+                    const { displayName, shotLabel, sweetnessLabel } =
+                      parseOrderItemDisplay(item);
+                    const detailText = [shotLabel, sweetnessLabel]
+                      .filter(Boolean)
+                      .join(" · ");
                     return (
-                      <div key={index}>
+                      <div key={idx}>
                         <div className="flex justify-between">
                           <div className="flex justify-between gap-3">
                             <div className="font-light text-[#8B7B6E]">
                               {item.quantity}x
                             </div>
-                            <div className="font-[500]  ">{item.name}</div>
+                            <div className="font-[500]">{displayName}</div>
                           </div>
 
                           <div>{item.price.toLocaleString()}៛</div>
                         </div>
-                        {item.sugar != null && (
-                          <div className="border-l text-[#8B7B6E] flex justify-center w-35 ml-2">
-                            Sugar {item.sugar}%
+                        {detailText && (
+                          <div className="border-l border-[#D8CEC3] text-xs text-[#8B7B6E] pl-2.5 ml-2 mt-0.5">
+                            {detailText}
                           </div>
                         )}
                       </div>
@@ -102,13 +108,26 @@ export default function OrderHistory() {
               </div>
               {/* Items */}
               <div className="flex gap-3 overflow-x-auto w-[45rem] whitespace-nowrap ">
-                {order.order_items.map((item) => {
+                {order.order_items.map((item, idx) => {
+                  const { displayName, extraShots, sweetener } =
+                    parseOrderItemDisplay(item);
+                  const extras = [
+                    extraShots > 0
+                      ? `+${extraShots} ${extraShots === 1 ? "Shot" : "Shots"}`
+                      : null,
+                    sweetener !== "Regular" ? sweetener : null,
+                  ].filter(Boolean);
                   return (
-                    <div className="flex gap-2">
+                    <div key={idx} className="flex gap-2 items-baseline">
                       <span className="font-light text-[#8B7B6E] text-[0.875rem]">
                         {item.quantity}x
                       </span>
-                      <span className="font-[500]">{item.name}</span>
+                      <span className="font-[500]">{displayName}</span>
+                      {extras.length > 0 && (
+                        <span className="text-xs text-[#8B7B6E]">
+                          ({extras.join(", ")})
+                        </span>
+                      )}
                     </div>
                   );
                 })}

@@ -1,6 +1,7 @@
 import React from "react";
 import { FiCheck } from "react-icons/fi";
 import type { Order } from "../src/types";
+import { parseOrderItemDisplay } from "../src/utils/orderItemFormat";
 
 interface ActiveOrderCardProps {
   order: Order;
@@ -18,7 +19,7 @@ function getElapsedLabel(createdAt?: string | null) {
   return mins === 0 ? "Just now" : `${mins}m ago`;
 }
 
-export default function ActiveOrderCard({
+const ActiveOrderCard = React.memo(function ActiveOrderCard({
   order,
   formatTime,
   onToggleComplete,
@@ -33,7 +34,7 @@ export default function ActiveOrderCard({
 
   return (
     <article
-      className={`relative rounded-2xl border transition-all overflow-hidden flex flex-col justify-between ${
+      className={`relative rounded-2xl border transition-colors overflow-hidden flex flex-col justify-between ${
         isDone
           ? "border-[#D8E5DC] border-l-[6px] border-l-[#16A34A] bg-[#FAFCFA]"
           : "border-[#E5DBD0] bg-white shadow-[0_1px_3px_rgba(43,33,25,0.05)] hover:border-[#C7B8A8]"
@@ -114,31 +115,46 @@ export default function ActiveOrderCard({
           isDone ? "opacity-60" : ""
         }`}
       >
-        {(order.order_items || []).map((item, idx) => (
-          <div key={`${item.name}-${idx}`} className="flex items-start gap-3">
-            <span
-              className={`w-7 text-sm font-bold tabular-nums shrink-0 pt-0.5 ${
-                isDone ? "text-[#15803D]" : "text-[#B4532A]"
-              }`}
-            >
-              {item.quantity}×
-            </span>
-            <div className="min-w-0">
-              <div className="text-[15px] font-semibold text-[#2B2119] leading-snug">
-                {item.name}
-              </div>
-              {item.sugar != null && (
-                <div
-                  className={`text-xs mt-0.5 ${
-                    isDone ? "text-[#6B7280]" : "text-[#8B7B6E]"
-                  }`}
-                >
-                  Sugar {item.sugar}%
+        {(order.order_items || []).map((item, idx) => {
+          const { displayName, shotLabel, sweetnessLabel } =
+            parseOrderItemDisplay(item);
+          return (
+            <div key={`${item.name}-${idx}`} className="flex items-start gap-3">
+              <span
+                className={`w-7 text-sm font-bold tabular-nums shrink-0 pt-0.5 ${
+                  isDone ? "text-[#15803D]" : "text-[#B4532A]"
+                }`}
+              >
+                {item.quantity}×
+              </span>
+              <div className="min-w-0">
+                <div className="text-[15px] font-semibold text-[#2B2119] leading-snug">
+                  {displayName}
                 </div>
-              )}
+                {(shotLabel || sweetnessLabel) && (
+                  <div
+                    className={`flex flex-wrap items-center gap-1.5 text-xs mt-0.5 ${
+                      isDone ? "text-[#6B7280]" : "text-[#8B7B6E]"
+                    }`}
+                  >
+                    {shotLabel && (
+                      <span
+                        className={`px-1.5 py-0.5 rounded font-medium ${
+                          isDone
+                            ? "bg-[#E7EFE9] text-[#4B5563]"
+                            : "bg-[#F2ECE5] text-[#6B4A35]"
+                        }`}
+                      >
+                        {shotLabel}
+                      </span>
+                    )}
+                    {sweetnessLabel && <span>{sweetnessLabel}</span>}
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Footer: Total only */}
@@ -166,4 +182,6 @@ export default function ActiveOrderCard({
       </div>
     </article>
   );
-}
+});
+
+export default ActiveOrderCard;

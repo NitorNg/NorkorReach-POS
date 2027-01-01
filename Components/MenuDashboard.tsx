@@ -61,12 +61,18 @@ function MenuDashboard() {
 
 //
 
-const CATEGORY_ID = category.reduce<Record<string, string>>((categoryList, current) => {
+const CATEGORY_ID = React.useMemo(() => category.reduce<Record<string, string>>((categoryList, current) => {
   categoryList[current.name] = current.id;
   return categoryList;
-}, {})
+}, {}), [category])
 
-const menuItems = menuList.map((item) => {
+const selectedCategoryName = selectedItem
+  ? category.find((c) => c.id === selectedItem.category_id)?.name.trim() ??
+    ActiveCategory.trim()
+  : "";
+const isCoffeeSelected = selectedCategoryName.toLowerCase() === "coffee";
+
+const menuItems = React.useMemo(() => menuList.map((item) => {
   const isActive = item.category_id === CATEGORY_ID[ActiveCategory]
   return (
   <div key={item.id} className={`${isActive ? " " :  "hidden"}`}>
@@ -79,7 +85,11 @@ const menuItems = menuList.map((item) => {
     }}
     imageUrl={item.url}/>
   </div>)
-})
+}), [menuList, CATEGORY_ID, ActiveCategory])
+
+const handleEditOrderNumber = React.useCallback((order: Order) => {
+  setNumberPicker({ mode: "edit", order });
+}, []);
 
 // MAIN JSX
   return (
@@ -120,6 +130,7 @@ const menuItems = menuList.map((item) => {
              
             <SugarModal handleAddSugar={addToCart}
               selected={selectedItem}
+              isCoffee={isCoffeeSelected}
               onClose={() => setIsOpen(false)}
               isOpen={isOpen}/>
 
@@ -137,7 +148,7 @@ const menuItems = menuList.map((item) => {
       orders={queueOrders}
       formatTime={formatTime}
       onToggleComplete={toggleOrderComplete}
-      onEditNumber={(order) => setNumberPicker({ mode: "edit", order })}
+      onEditNumber={handleEditOrderNumber}
       onClearCompleted={clearCompletedFromQueue}
     />
 

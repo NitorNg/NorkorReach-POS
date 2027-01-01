@@ -1,5 +1,7 @@
 import React from "react"
 import supabase from "../supabaseClient";
+import type { SweetenerType } from "../types";
+import { formatOrderItemPersistedName } from "../utils/orderItemFormat";
 function useCart () {
 
 interface CartItem {
@@ -8,6 +10,8 @@ interface CartItem {
   quantity: number;
   price: number;
   sugar: number;
+  extraShots?: number;
+  sweetener?: SweetenerType;
 }
 
 interface OrderItem {
@@ -47,21 +51,30 @@ interface Order {
     setCart([])
   }
 
+  function isSameLine (a: CartItem, b: CartItem) {
+    return (
+      a.id === b.id &&
+      a.sugar === b.sugar &&
+      (a.extraShots ?? 0) === (b.extraShots ?? 0) &&
+      (a.sweetener ?? "Regular") === (b.sweetener ?? "Regular")
+    )
+  }
+
   function addQuantity (item: CartItem) {
     setCart((prevCart) => prevCart.map((cartItem) => 
-    (cartItem.id === item.id && cartItem.sugar === item.sugar) ? {...cartItem, quantity: cartItem.quantity + 1} : cartItem))
+    isSameLine(cartItem, item) ? {...cartItem, quantity: cartItem.quantity + 1} : cartItem))
   }
 
   function removeQuantity (item: CartItem) {
     setCart((prevCart) => prevCart.map((cartItem) => 
-    (cartItem.id === item.id && cartItem.sugar === item.sugar) ? {...cartItem, quantity: cartItem.quantity - 1,} : cartItem))
+    isSameLine(cartItem, item) ? {...cartItem, quantity: cartItem.quantity - 1,} : cartItem))
 
   }
 
   function addToCart(item: CartItem) {
     setOrderError(false)
-    if (cart.find((cartItem) => cartItem.id === item.id && cartItem.sugar === item.sugar)){
-    setCart((prevCart) => prevCart.map((cartItem) => (cartItem.id === item.id && cartItem.sugar === item.sugar) ? {...cartItem, quantity: cartItem.quantity + 1} : cartItem  ))
+    if (cart.find((cartItem) => isSameLine(cartItem, item))){
+    setCart((prevCart) => prevCart.map((cartItem) => isSameLine(cartItem, item) ? {...cartItem, quantity: cartItem.quantity + 1} : cartItem  ))
   } else {     
     setCart((prevCart) => [...prevCart, item])     
   }     
@@ -97,7 +110,7 @@ interface Order {
       const itemsToInsert = cart.map(items => ({
         order_id: orderId,
         product_id: items.id,
-        name: items.name,
+        name: formatOrderItemPersistedName(items.name, items.extraShots, items.sweetener),
         price: items.price,
         quantity: items.quantity,
         sugar: items.sugar,

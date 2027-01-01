@@ -1,6 +1,9 @@
 import React from 'react'
+import { FiPlus } from "react-icons/fi";
 import { GiHamburgerMenu } from "react-icons/gi";
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useOutletContext } from 'react-router-dom';
+import AddItemModal from './AddItemModal';
+import type { OutletContextType } from './Layout';
 
 interface SidebarProps {
   isOpen : boolean;
@@ -10,8 +13,11 @@ interface SidebarProps {
 export default function Sidebar(props : SidebarProps) {
 
   const location = useLocation()
+  const [isAddItemOpen, setIsAddItemOpen] = React.useState(false)
+  const outletContext = useOutletContext<OutletContextType | undefined>()
 
   return (
+    <>
     <div className={`flex justify-start items-center bg-black/15 inset-0 fixed z-30 transition-opacity duration-250 ease-out ${props.isOpen ? " opacity-100 pointer-events-auto" : " opacity-0 pointer-events-none"}` } onClick={props.onClose}>
       <div className={`flex flex-col justify-between mb-auto bg-[#F6F3F2] h-screen rounded-sm transition-transform ease-out duration-150 ${props.isOpen ? "translate-x-0" : "-translate-x-full"}`} onClick={(e) => e.stopPropagation()}>
 
@@ -36,11 +42,30 @@ export default function Sidebar(props : SidebarProps) {
               <Link to={"/"} className= {`text-sm h-12 rounded-lg flex pl-5 justify-start items-center ${location.pathname === "/" ? "bg-[#964824] text-white" : ''}`}> Order</Link>
               <Link to={"/history"} className= {`text-sm h-12 rounded-lg flex pl-5 justify-start items-center ${location.pathname === "/history" ? "bg-[#964824] text-white" : ''}`}>Order History</Link>
               <Link to={"/inventory"} className= {`text-sm h-12 rounded-lg flex pl-5 justify-start items-center ${location.pathname === "/inventory" ? "bg-[#964824] text-white" : ''}`}> Inventory</Link>
+              <div className='my-1.5 border-t border-[#E5DBD0]' />
+              <button
+                type='button'
+                onClick={() => {
+                  props.onClose();
+                  setIsAddItemOpen(true);
+                }}
+                className='text-sm h-12 rounded-lg flex pl-5 gap-2 justify-start items-center text-[#2B2119] hover:bg-[#EAE3DC] transition cursor-pointer font-medium'
+              >
+                <FiPlus size={16} className='text-[#964824]' />
+                <span>Add Item</span>
+              </button>
           </div>
         </div>
 
       </div>
     </div>
+
+    <AddItemModal
+      isOpen={isAddItemOpen}
+      onClose={() => setIsAddItemOpen(false)}
+      onSave={() => outletContext?.menuState?.refetch()}
+    />
+    </>
   )
 }
 

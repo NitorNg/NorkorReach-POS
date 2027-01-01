@@ -1,3 +1,5 @@
+export type SweetenerType = "Regular" | "Cream" | "Caramel" | "Vanilla";
+
 export interface Category {
   id: string;
   name: string;
@@ -18,4 +20,6 @@ export interface CartItem {
   price: number;
   quantity: number;
   sugar: number;
+  extraShots?: number;
+  sweetener?: SweetenerType;
 }
