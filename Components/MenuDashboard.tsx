@@ -79,13 +79,14 @@ const menuItems = React.useMemo(() => menuList.map((item) => {
     <MenuItem
     name={item.name}
     price={item.price}
+    isActive={isOpen && selectedItem?.id === item.id}
     onSelect={() => {
       setSelectedItem(item);
       setIsOpen(true);
     }}
     imageUrl={item.url}/>
   </div>)
-}), [menuList, CATEGORY_ID, ActiveCategory])
+}), [menuList, CATEGORY_ID, ActiveCategory, isOpen, selectedItem?.id])
 
 const handleEditOrderNumber = React.useCallback((order: Order) => {
   setNumberPicker({ mode: "edit", order });

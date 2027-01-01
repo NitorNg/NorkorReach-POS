@@ -1,9 +1,10 @@
 import React from 'react'
-import { FiPlus } from "react-icons/fi";
+import { FiLogOut, FiPlus } from "react-icons/fi";
 import { GiHamburgerMenu } from "react-icons/gi";
 import { Link, useLocation, useOutletContext } from 'react-router-dom';
 import AddItemModal from './AddItemModal';
 import type { OutletContextType } from './Layout';
+import { isDemoMode, useAuth } from '../src/hooks/useAuth';
 
 interface SidebarProps {
   isOpen : boolean;
@@ -15,6 +16,7 @@ export default function Sidebar(props : SidebarProps) {
   const location = useLocation()
   const [isAddItemOpen, setIsAddItemOpen] = React.useState(false)
   const outletContext = useOutletContext<OutletContextType | undefined>()
+  const { user, signOut } = useAuth()
 
   return (
     <>
@@ -56,6 +58,27 @@ export default function Sidebar(props : SidebarProps) {
               </button>
           </div>
         </div>
+
+        {!isDemoMode && (
+          <div className='w-64 self-center pb-5 pt-3 border-t border-[#E5DBD0] space-y-2'>
+            {user?.email && (
+              <div className='text-xs text-[#8B7B6E] px-3 truncate' title={user.email}>
+                {user.email}
+              </div>
+            )}
+            <button
+              type='button'
+              onClick={() => {
+                props.onClose();
+                void signOut();
+              }}
+              className='w-full text-sm h-11 rounded-lg flex pl-4 gap-2.5 justify-start items-center text-[#B8413E] hover:bg-[#FADEDF]/60 transition cursor-pointer font-medium'
+            >
+              <FiLogOut size={16} />
+              <span>Sign Out</span>
+            </button>
+          </div>
+        )}
 
       </div>
     </div>

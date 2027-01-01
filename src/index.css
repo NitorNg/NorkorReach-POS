@@ -38,3 +38,19 @@
   box-shadow: 0 1px 4px rgba(43, 33, 25, 0.35);
   cursor: pointer;
 }
+
+@keyframes menu-droop {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  45% {
+    transform: translateY(6px) scale(0.975);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-menu-droop {
+  animation: menu-droop 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}

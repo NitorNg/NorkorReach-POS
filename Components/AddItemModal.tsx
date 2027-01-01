@@ -9,6 +9,48 @@ interface AddItemModalProps {
   onSave?: () => void | Promise<void>;
 }
 
+async function processImageFile(
+  file: File
+): Promise<{ blob: Blob; dataUrl: string }> {
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error("Could not load image file."));
+      el.src = objectUrl;
+    });
+
+    const maxDim = 360;
+    const scale = Math.min(
+      1,
+      maxDim / Math.max(img.width || 1, img.height || 1)
+    );
+    const width = Math.max(1, Math.round(img.width * scale));
+    const height = Math.max(1, Math.round(img.height * scale));
+
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Canvas not supported.");
+    ctx.drawImage(img, 0, 0, width, height);
+
+    const dataUrl = canvas.toDataURL("image/webp", 0.84);
+    const blob = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(
+        (b) => (b ? resolve(b) : reject(new Error("Image encoding failed."))),
+        "image/webp",
+        0.84
+      );
+    });
+
+    return { blob, dataUrl };
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
 export default function AddItemModal({
   isOpen,
   onClose,
@@ -17,25 +59,58 @@ export default function AddItemModal({
   const [name, setName] = React.useState("");
   const [price, setPrice] = React.useState("");
   const [categoryId, setCategoryId] = React.useState("");
+  const [pickedImage, setPickedImage] = React.useState<{
+    blob: Blob;
+    dataUrl: string;
+    fileName: string;
+  } | null>(null);
+  const [imageUrlInput, setImageUrlInput] = React.useState("");
   const [isSaving, setIsSaving] = React.useState(false);
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
+  const fileInputRef = React.useRef<HTMLInputElement | null>(null);
 
   const { category: categories } = useCategory();
   const selectedCategoryId = categoryId || categories[0]?.id || "";
 
   if (!isOpen) return null;
 
+  const previewSrc = pickedImage?.dataUrl || imageUrlInput.trim() || null;
+
   function resetForm() {
     setName("");
     setPrice("");
     setCategoryId("");
+    setPickedImage(null);
+    setImageUrlInput("");
     setErrorMsg(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
   function handleClose() {
     if (isSaving) return;
     resetForm();
     onClose();
+  }
+
+  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const processed = await processImageFile(file);
+      setPickedImage({ ...processed, fileName: file.name });
+      setImageUrlInput("");
+      setErrorMsg(null);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : "Failed to read image file."
+      );
+    }
+  }
+
+  function handleRemoveImage() {
+    setPickedImage(null);
+    setImageUrlInput("");
+    if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -60,11 +135,40 @@ export default function AddItemModal({
     setErrorMsg(null);
 
     try {
+      let finalImageUrl: string | null = null;
+
+      if (pickedImage) {
+        const slug =
+          trimmedName
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "-")
+            .replace(/^-|-$/g, "") || "item";
+        const storagePath = `${slug}-${Date.now()}.webp`;
+
+        const { error: uploadError } = await supabase.storage
+          .from("menu-images")
+          .upload(storagePath, pickedImage.blob, {
+            contentType: "image/webp",
+            upsert: true,
+          });
+
+        if (!uploadError) {
+          finalImageUrl = supabase.storage
+            .from("menu-images")
+            .getPublicUrl(storagePath).data.publicUrl;
+        } else {
+          finalImageUrl = pickedImage.dataUrl;
+        }
+      } else if (imageUrlInput.trim()) {
+        finalImageUrl = imageUrlInput.trim();
+      }
+
       const { error } = await supabase.from("products").insert({
         name: trimmedName,
         price: numericPrice,
         category_id: selectedCategoryId,
         active: true,
+        image_url: finalImageUrl,
       });
 
       if (error) {
@@ -160,6 +264,72 @@ export default function AddItemModal({
                   </option>
                 ))}
               </select>
+            </div>
+          </div>
+
+          {/* Picture Picker */}
+          <div className="space-y-2">
+            <label className="text-xs font-medium text-[#8B7B6E]">
+              Picture (optional)
+            </label>
+            <div className="flex items-center gap-3.5">
+              <div className="w-16 h-16 rounded-xl bg-[#F2ECE5] border border-[#E5DDD3] overflow-hidden flex items-center justify-center shrink-0">
+                <img
+                  src={previewSrc || "/cup.svg"}
+                  alt="Preview"
+                  className={
+                    previewSrc
+                      ? "w-full h-full object-contain"
+                      : "w-8 h-8 opacity-70"
+                  }
+                />
+              </div>
+
+              <div className="flex-1 min-w-0 space-y-1.5">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleFileChange}
+                  className="hidden"
+                />
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={isSaving}
+                    className="h-9 px-3.5 rounded-lg border border-[#DFD5CA] bg-[#FAF7F3] hover:border-[#6B4A35] text-xs font-medium text-[#2B2119] transition cursor-pointer shrink-0 disabled:opacity-50"
+                  >
+                    {pickedImage ? "Change picture" : "Choose picture"}
+                  </button>
+                  {previewSrc && (
+                    <button
+                      type="button"
+                      onClick={handleRemoveImage}
+                      disabled={isSaving}
+                      className="text-xs font-medium text-[#B8413E] hover:underline cursor-pointer shrink-0"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+                {pickedImage ? (
+                  <div className="text-xs text-[#8B7B6E] truncate">
+                    {pickedImage.fileName}
+                  </div>
+                ) : (
+                  <input
+                    type="url"
+                    value={imageUrlInput}
+                    onChange={(e) => {
+                      setImageUrlInput(e.target.value);
+                      if (e.target.value.trim()) setPickedImage(null);
+                    }}
+                    placeholder="Or paste image URL"
+                    className="w-full h-9 px-3 rounded-lg border border-[#E5DDD3] text-xs text-[#2B2119] focus:outline-none focus:border-[#6B4A35]"
+                  />
+                )}
+              </div>
             </div>
           </div>
 
