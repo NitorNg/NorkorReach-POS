@@ -5,12 +5,21 @@ import Navbar from "./Navbar";
 import SugarModal from "./SugarModal"
 import ActiveOrdersDrawer from "./ActiveOrdersDrawer";
 import OrderNumberModal from "./OrderNumberModal";
+import PaymentModal from "./PaymentModal";
 import { useOutletContext } from "react-router-dom";
 import type { OutletContextType } from "./Layout";
 import useCategory from "../src/hooks/useCategory";
-import type { Order, MenuItems } from "../src/types";
+import type { Order, MenuItems, PaymentDetails, PaymentDraft } from "../src/types";
 
 type NumberPicker = null | { mode: "confirm"} | { mode: "edit"; order: Order }
+
+const DEFAULT_PAYMENT_DRAFT: PaymentDraft = {
+  view: "select",
+  currency: "KHR",
+  rawInput: "",
+  lastMethod: null,
+  lastQrBank: null,
+};
 
 function MenuDashboard() {
 
@@ -20,6 +29,9 @@ function MenuDashboard() {
   const [isOpen, setIsOpen] = React.useState(false)
   const [ordersDrawerOpen, setOrdersDrawerOpen] = React.useState(false);
   const [numberPicker, setNumberPicker] = React.useState<NumberPicker>(null);
+  const [paymentModalOpen, setPaymentModalOpen] = React.useState(false);
+  const [pendingPayment, setPendingPayment] = React.useState<PaymentDetails | null>(null);
+  const [paymentDraft, setPaymentDraft] = React.useState<PaymentDraft>(DEFAULT_PAYMENT_DRAFT);
 // CUSTOM HOOKS
   const { menuState, cartState, orderState } = useOutletContext<OutletContextType>();
   const {cart, addToCart, orderSuccess, sum, handleClear, sendCart, addQuantity, removeQuantity, isLoading, orderError} = cartState;
@@ -39,25 +51,63 @@ function MenuDashboard() {
   .map((o) => o.order_number)
   .filter((n): n is number => n != null)
 
+  function handleClearCart() {
+    handleClear();
+    setPendingPayment(null);
+    setPaymentDraft(DEFAULT_PAYMENT_DRAFT);
+  }
+
   function handleConfirmClick() {
     if (cart.length === 0) {
       sendCart()
       return;
     }
+    setPaymentModalOpen(true);
+  }
+
+  function handleConfirmPayment(details: PaymentDetails, savedDraft: PaymentDraft) {
+    setPendingPayment(details);
+    setPaymentDraft(savedDraft);
+    setPaymentModalOpen(false);
     setNumberPicker({ mode: "confirm" });
+  }
+
+  function handleClosePaymentModal(savedDraft: PaymentDraft) {
+    setPaymentDraft(savedDraft);
+    setPaymentModalOpen(false);
+  }
+
+  function handleBackToPayment() {
+    setNumberPicker(null);
+    setPaymentModalOpen(true);
   }
 
   async function handleSelectOrderNumber(num : number | null) {
     if (!numberPicker) return;
     if (numberPicker.mode === "confirm") {
+      const paymentToSave = pendingPayment;
       setNumberPicker(null);
-      await sendCart(num, prependOrder);
+      setPendingPayment(null);
+      setPaymentDraft(DEFAULT_PAYMENT_DRAFT);
+      await sendCart(num, prependOrder, paymentToSave);
     } else if (numberPicker.mode === "edit" && numberPicker.order) {
       const id = numberPicker.order.order_id;
       setNumberPicker(null);
       await updateOrderNumber(id, num);
     }
   }
+
+  const paymentSummary = React.useMemo(() => {
+    if (!pendingPayment) return undefined;
+    if (pendingPayment.payment_method === "qr") {
+      if (pendingPayment.qr_bank === "aba") return "QR (ABA)";
+      if (pendingPayment.qr_bank === "acleda") return "QR (ACLEDA)";
+      return "QR";
+    }
+    return pendingPayment.change_given && pendingPayment.change_given > 0
+      ? `Cash (Change ${pendingPayment.change_given.toLocaleString()}៛)`
+      : "Cash (Exact)";
+  }, [pendingPayment]);
 
 //
 
@@ -72,21 +122,21 @@ const selectedCategoryName = selectedItem
   : "";
 const isCoffeeSelected = selectedCategoryName.toLowerCase() === "coffee";
 
+const handleSelectMenuItem = React.useCallback((item: MenuItems) => {
+  setSelectedItem(item);
+  setIsOpen(true);
+}, []);
+
 const menuItems = React.useMemo(() => menuList.map((item) => {
   const isActive = item.category_id === CATEGORY_ID[ActiveCategory]
   return (
   <div key={item.id} className={`${isActive ? " " :  "hidden"}`}>
     <MenuItem
-    name={item.name}
-    price={item.price}
+    item={item}
     isActive={isOpen && selectedItem?.id === item.id}
-    onSelect={() => {
-      setSelectedItem(item);
-      setIsOpen(true);
-    }}
-    imageUrl={item.url}/>
+    onSelect={handleSelectMenuItem}/>
   </div>)
-}), [menuList, CATEGORY_ID, ActiveCategory, isOpen, selectedItem?.id])
+}), [menuList, CATEGORY_ID, ActiveCategory, isOpen, selectedItem?.id, handleSelectMenuItem])
 
 const handleEditOrderNumber = React.useCallback((order: Order) => {
   setNumberPicker({ mode: "edit", order });
@@ -103,7 +153,7 @@ const handleEditOrderNumber = React.useCallback((order: Order) => {
           sum={sum}
           handleConfirm={handleConfirmClick}
           orderSuccess={orderSuccess}
-          handleClear={handleClear}
+          handleClear={handleClearCart}
           onAdd={addQuantity}
           onRemove={removeQuantity}
           isLoading={isLoading}
@@ -153,6 +203,16 @@ const handleEditOrderNumber = React.useCallback((order: Order) => {
       onClearCompleted={clearCompletedFromQueue}
     />
 
+    {paymentModalOpen && (
+      <PaymentModal
+        itemCount={cart.reduce((acc, i) => acc + i.quantity, 0)}
+        total={sum}
+        initialDraft={paymentDraft}
+        onConfirmPayment={handleConfirmPayment}
+        onClose={handleClosePaymentModal}
+      />
+    )}
+
     <OrderNumberModal
 
       isOpen={Boolean(numberPicker)}
@@ -161,6 +221,8 @@ const handleEditOrderNumber = React.useCallback((order: Order) => {
       currentNumber={numberPicker?.mode === "edit" ? numberPicker.order?.order_number ?? null : null}
       itemCount={cart.reduce((acc, i) => acc + i.quantity, 0)}
       total={sum}
+      paymentSummary={numberPicker?.mode === "confirm" ? paymentSummary : undefined}
+      onBack={numberPicker?.mode === "confirm" ? handleBackToPayment : undefined}
       onSelect={handleSelectOrderNumber}
       onClose={() => setNumberPicker(null)}
     />

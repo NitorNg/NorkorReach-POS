@@ -1,4 +1,5 @@
 import React from "react";
+import { FiArrowLeft } from "react-icons/fi";
 import { RxCross2 } from "react-icons/rx";
 
 interface OrderNumberModalProps {
@@ -9,6 +10,8 @@ interface OrderNumberModalProps {
   itemCount: number;
   total: number;
   totalSlots?: number;
+  paymentSummary?: string;
+  onBack?: () => void;
   onSelect:(name: number | null) => void;
   onClose: () => void;
 }
@@ -21,6 +24,8 @@ export default function OrderNumberModal({
   itemCount = 0,
   total = 0,
   totalSlots = 20,
+  paymentSummary,
+  onBack,
   onSelect,
   onClose,
 } : OrderNumberModalProps) {
@@ -31,7 +36,9 @@ export default function OrderNumberModal({
 
   const subtitle = isEdit
     ? "Select a new Order Number (1–20) for this order"
-    : `${itemCount} item${itemCount === 1 ? "" : "s"} · ${total.toLocaleString()}៛ — tap a number to confirm`;
+    : `${itemCount} item${itemCount === 1 ? "" : "s"} · ${total.toLocaleString()}៛${
+        paymentSummary ? ` · ${paymentSummary}` : ""
+      } — tap a number to confirm`;
 
   const slots = Array.from({ length: totalSlots }, (_, i) => i + 1);
 
@@ -45,11 +52,24 @@ export default function OrderNumberModal({
         className="w-full max-w-[540px] bg-white rounded-3xl shadow-2xl border border-[#E5DBD0] overflow-hidden"
       >
         <div className="px-6 pt-5 pb-4 border-b border-[#F0E9E1] flex items-start justify-between gap-3">
-          <div>
-            <h3 className="text-lg font-bold tracking-tight text-[#2B2119]">
-              {isEdit ? "Change Order Number" : "Assign Order Number"}
-            </h3>
-            <p className="text-xs text-[#8B7B6E] mt-0.5">{subtitle}</p>
+          <div className="flex items-start gap-2.5">
+            {!isEdit && onBack && (
+              <button
+                type="button"
+                onClick={onBack}
+                className="w-9 h-9 rounded-xl bg-[#F2ECE5] text-[#2B2119] hover:bg-[#E5DBD0] flex items-center justify-center transition cursor-pointer shrink-0 mt-0.5"
+                aria-label="Back to payment method"
+                title="Back to payment"
+              >
+                <FiArrowLeft size={18} />
+              </button>
+            )}
+            <div>
+              <h3 className="text-lg font-bold tracking-tight text-[#2B2119]">
+                {isEdit ? "Change Order Number" : "Assign Order Number"}
+              </h3>
+              <p className="text-xs text-[#8B7B6E] mt-0.5">{subtitle}</p>
+            </div>
           </div>
           <button
             type="button"

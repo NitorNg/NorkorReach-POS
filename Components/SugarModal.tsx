@@ -32,14 +32,15 @@ export default function SugarModal(props: SugarModalProps) {
   const [customOpen, setCustomOpen] = React.useState<boolean>(false);
   const [extraShots, setExtraShots] = React.useState<number>(0);
   const [sweetener, setSweetener] = React.useState<SweetenerType>("Regular");
-  const [sweetenerOpen, setSweetenerOpen] = React.useState<boolean>(false);
+  const [coffeeOptionsOpen, setCoffeeOptionsOpen] =
+    React.useState<boolean>(false);
 
   function resetState() {
     setSugarLevel(100);
     setCustomOpen(false);
     setExtraShots(0);
     setSweetener("Regular");
-    setSweetenerOpen(false);
+    setCoffeeOptionsOpen(false);
   }
 
   function handleClose() {
@@ -122,110 +123,117 @@ export default function SugarModal(props: SugarModalProps) {
         </div>
 
         <form id="sugarForm" onSubmit={handleSubmit} className="space-y-6">
-          {/* Coffee-Only Split Row: Collapsible Sweetener + Extra Shot */}
+          {/* Coffee-Only Expandable Section: Sweetener + Extra Shot */}
           {props.isCoffee && (
-            <div className="space-y-3">
-              <div className="flex flex-wrap sm:flex-nowrap items-end gap-6">
-                <div className="flex-1 min-w-[240px] space-y-2.5">
-                  <span className="block text-[13px] font-medium text-[#8B7B6E]">
-                    Sweetener
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setSweetenerOpen((prev) => !prev)}
-                    aria-expanded={sweetenerOpen}
-                    className={`w-full h-[3.75rem] px-5 rounded-2xl border text-[15px] transition cursor-pointer flex items-center justify-between ${
-                      sweetenerOpen || sweetener !== "Regular"
-                        ? "border-[#6B4A35] bg-[#FAF7F3] text-[#2B2119]"
-                        : "border-[#DFD5CA] bg-[#FAF7F3] text-[#2B2119] hover:border-[#6B4A35]"
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCoffeeOptionsOpen((prev) => !prev)}
+                  aria-expanded={coffeeOptionsOpen}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[#8B7B6E] hover:text-[#2B2119] transition-colors cursor-pointer"
+                >
+                  <FiChevronUp
+                    size={14}
+                    className={`transition-transform duration-150 ${
+                      coffeeOptionsOpen ? "rotate-180" : ""
                     }`}
-                  >
-                    <span
-                      className={
-                        sweetener !== "Regular"
-                          ? "font-semibold text-[#6B4A35]"
-                          : "font-medium"
-                      }
-                    >
-                      {sweetener}
-                    </span>
-                    <FiChevronUp
-                      size={18}
-                      className={`text-[#6E5F53] transition-transform duration-150 ${
-                        sweetenerOpen ? "rotate-180" : ""
-                      }`}
-                    />
-                  </button>
-                </div>
-
-                <div className="shrink-0 space-y-2.5">
-                  <span className="block text-[13px] font-medium text-[#8B7B6E]">
-                    Extra Shot
+                  />
+                  <span>{coffeeOptionsOpen ? "Collapse" : "Expand"}</span>
+                </button>
+                {!coffeeOptionsOpen && sweetener !== "Regular" && (
+                  <span className="px-2 py-0.5 rounded-md bg-[#F3EBE3] text-xs font-semibold text-[#6B4A35]">
+                    {sweetener}
                   </span>
-                  {extraShots === 0 ? (
-                    <button
-                      type="button"
-                      onClick={() => setExtraShots(1)}
-                      className="h-[3.75rem] px-5 rounded-2xl border border-[#DFD5CA] bg-[#FAF7F3] text-[#2B2119] hover:border-[#6B4A35] text-[15px] font-medium transition cursor-pointer flex items-center gap-2 whitespace-nowrap"
-                    >
-                      <span>+ Extra Shot</span>
-                      <span className="text-xs text-[#8B7B6E] tabular-nums">
-                        +2k
-                      </span>
-                    </button>
-                  ) : (
-                    <div className="h-[3.75rem] px-2.5 rounded-2xl bg-[#6B4A35] text-white flex items-center gap-3 shadow-xs">
-                      <button
-                        type="button"
-                        onClick={() => setExtraShots((s) => Math.max(0, s - 1))}
-                        aria-label="Remove extra shot"
-                        className="w-10 h-10 rounded-xl bg-white/15 hover:bg-white/25 flex items-center justify-center transition cursor-pointer"
-                      >
-                        <FiMinus size={16} />
-                      </button>
-                      <span className="min-w-[76px] text-center text-[15px] font-semibold tabular-nums whitespace-nowrap">
-                        +{extraShots} {extraShots === 1 ? "Shot" : "Shots"}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setExtraShots((s) => Math.min(MAX_EXTRA_SHOTS, s + 1))
-                        }
-                        disabled={extraShots >= MAX_EXTRA_SHOTS}
-                        aria-label="Add extra shot"
-                        className="w-10 h-10 rounded-xl bg-white/15 hover:bg-white/25 disabled:opacity-40 flex items-center justify-center transition cursor-pointer"
-                      >
-                        <FiPlus size={16} />
-                      </button>
-                    </div>
-                  )}
-                </div>
+                )}
+                {!coffeeOptionsOpen && extraShots > 0 && (
+                  <span className="px-2 py-0.5 rounded-md bg-[#F3EBE3] text-xs font-semibold text-[#6B4A35] tabular-nums">
+                    +{extraShots} {extraShots === 1 ? "Shot" : "Shots"}
+                  </span>
+                )}
               </div>
 
-              {sweetenerOpen && (
-                <div className="grid grid-cols-4 p-1.5 gap-1.5 rounded-2xl bg-[#F4EFEA]">
-                  {SWEETENERS.map((opt) => {
-                    const active = sweetener === opt;
-                    return (
-                      <button
-                        key={opt}
-                        type="button"
-                        onClick={() => {
-                          setSweetener(opt);
-                          setSweetenerOpen(false);
-                        }}
-                        className={`h-12 rounded-xl text-[15px] transition cursor-pointer ${
-                          active
-                            ? "bg-[#6B4A35] text-white font-semibold shadow-xs"
-                            : "text-[#6E5F53] hover:text-[#2B2119] font-medium"
-                        }`}
-                      >
-                        {opt}
-                      </button>
-                    );
-                  })}
+              <div
+                className={`grid transition-[grid-template-rows] duration-150 ease-out ${
+                  coffeeOptionsOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+                }`}
+              >
+                <div className="overflow-hidden">
+                  <div className="pt-4 flex flex-wrap sm:flex-nowrap items-end gap-6">
+                    <div className="flex-1 min-w-[240px] space-y-2.5">
+                      <span className="block text-[13px] font-medium text-[#8B7B6E]">
+                        Sweetener
+                      </span>
+                      <div className="grid grid-cols-4 p-1.5 gap-1.5 rounded-2xl bg-[#F4EFEA]">
+                        {SWEETENERS.map((opt) => {
+                          const active = sweetener === opt;
+                          return (
+                            <button
+                              key={opt}
+                              type="button"
+                              onClick={() => setSweetener(opt)}
+                              className={`h-12 rounded-xl text-[15px] transition cursor-pointer ${
+                                active
+                                  ? "bg-[#6B4A35] text-white font-semibold shadow-xs"
+                                  : "text-[#6E5F53] hover:text-[#2B2119] font-medium"
+                              }`}
+                            >
+                              {opt}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="shrink-0 space-y-2.5">
+                      <span className="block text-[13px] font-medium text-[#8B7B6E]">
+                        Extra Shot
+                      </span>
+                      {extraShots === 0 ? (
+                        <button
+                          type="button"
+                          onClick={() => setExtraShots(1)}
+                          className="h-[3.75rem] px-5 rounded-2xl border border-[#DFD5CA] bg-[#FAF7F3] text-[#2B2119] hover:border-[#6B4A35] text-[15px] font-medium transition cursor-pointer flex items-center gap-2 whitespace-nowrap"
+                        >
+                          <span>+ Extra Shot</span>
+                          <span className="text-xs text-[#8B7B6E] tabular-nums">
+                            +2k
+                          </span>
+                        </button>
+                      ) : (
+                        <div className="h-[3.75rem] px-2.5 rounded-2xl bg-[#6B4A35] text-white flex items-center gap-3 shadow-xs">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExtraShots((s) => Math.max(0, s - 1))
+                            }
+                            aria-label="Remove extra shot"
+                            className="w-10 h-10 rounded-xl bg-white/15 hover:bg-white/25 flex items-center justify-center transition cursor-pointer"
+                          >
+                            <FiMinus size={16} />
+                          </button>
+                          <span className="min-w-[76px] text-center text-[15px] font-semibold tabular-nums whitespace-nowrap">
+                            +{extraShots} {extraShots === 1 ? "Shot" : "Shots"}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExtraShots((s) =>
+                                Math.min(MAX_EXTRA_SHOTS, s + 1)
+                              )
+                            }
+                            disabled={extraShots >= MAX_EXTRA_SHOTS}
+                            aria-label="Add extra shot"
+                            className="w-10 h-10 rounded-xl bg-white/15 hover:bg-white/25 disabled:opacity-40 flex items-center justify-center transition cursor-pointer"
+                          >
+                            <FiPlus size={16} />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </div>
-              )}
+              </div>
             </div>
           )}
 

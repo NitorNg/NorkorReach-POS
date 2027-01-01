@@ -29,7 +29,7 @@ export default defineConfig({
               },
             }
           }]},
-      includeAssets: ["cup.svg", "apple-touch-icon.png"],
+      includeAssets: ["cup.svg", "apple-touch-icon.png", "aba-logo.jpg", "acleda-logo.jpg"],
       manifest: {
         name: "NokorReach POS",
         short_name: "NokorReach POS",

@@ -1,6 +1,6 @@
 import React from "react"
 import supabase from "../supabaseClient";
-import type { SweetenerType } from "../types";
+import type { Order, PaymentDetails, SweetenerType } from "../types";
 import { formatOrderItemPersistedName } from "../utils/orderItemFormat";
 function useCart () {
 
@@ -12,23 +12,6 @@ interface CartItem {
   sugar: number;
   extraShots?: number;
   sweetener?: SweetenerType;
-}
-
-interface OrderItem {
-  name: string;
-  price: number;
-  quantity: number;
-  sugar: number;
-
-}
-
-interface Order {
-  order_id: string;
-  created_at: string;
-  total: number;
-  order_number: number | null;
-  is_completed: boolean;
-  order_items: OrderItem[];
 }
 
   
@@ -89,7 +72,11 @@ interface Order {
       cart.splice(index, 1)
     }
 
-  async function sendCart (orderNumber: number | null = null, onOrderCreated?: (order: Order) => void) {
+  async function sendCart (
+    orderNumber: number | null = null,
+    onOrderCreated?: (order: Order) => void,
+    payment?: PaymentDetails | null
+  ) {
 
     if (cart.length > 0) {
       setIsLoading(true)
@@ -97,7 +84,15 @@ interface Order {
       try {
       const {data : orderData, error : orderError} = await supabase
       .from('orders')
-      .insert({total: sum, order_number: orderNumber, is_completed: false})
+      .insert({
+        total: sum,
+        order_number: orderNumber,
+        is_completed: false,
+        payment_method: payment?.payment_method ?? null,
+        qr_bank: payment?.qr_bank ?? null,
+        cash_received: payment?.cash_received ?? null,
+        change_given: payment?.change_given ?? null,
+      })
       .select()
       .single() 
     

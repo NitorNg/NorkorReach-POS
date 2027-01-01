@@ -5,7 +5,66 @@ import Datepicker from "react-tailwindcss-datepicker";
 import { HiOutlineRefresh } from "react-icons/hi";
 import { useOutletContext } from "react-router-dom";
 import type { OutletContextType } from "./Layout";
+import type { Order } from "../src/types";
 import { parseOrderItemDisplay } from "../src/utils/orderItemFormat";
+
+function getPaymentDisplay(order: Order) {
+  if (!order.payment_method) return null;
+
+  if (order.payment_method === "qr") {
+    if (order.qr_bank === "aba") {
+      return {
+        label: "ABA QR",
+        badgeClass: "bg-[#E6F2F6] text-[#005E7C] border border-[#B8DCE7]",
+        detailLeft: "Paid via ABA QR",
+        detailRight: null as string | null,
+        listSubtext: null as string | null,
+        title: "Paid via ABA QR",
+      };
+    }
+    if (order.qr_bank === "acleda") {
+      return {
+        label: "ACLEDA QR",
+        badgeClass: "bg-[#E8EEF6] text-[#193B68] border border-[#C2D1E5]",
+        detailLeft: "Paid via ACLEDA QR",
+        detailRight: null as string | null,
+        listSubtext: null as string | null,
+        title: "Paid via ACLEDA QR",
+      };
+    }
+    return {
+      label: "QR",
+      badgeClass: "bg-[#EFECE6] text-[#2B2119] border border-[#DFD5CA]",
+      detailLeft: "Paid via QR",
+      detailRight: null as string | null,
+      listSubtext: null as string | null,
+      title: "Paid via QR",
+    };
+  }
+
+  const received = order.cash_received;
+  if (received != null) {
+    const change = order.change_given ?? Math.max(0, received - order.total);
+    const changeText = change > 0 ? `Change ${change.toLocaleString()}៛` : "Exact";
+    return {
+      label: "Cash",
+      badgeClass: "bg-[#F3EBE3] text-[#6B4A35] border border-[#E2D4C5]",
+      detailLeft: `Paid ${received.toLocaleString()}៛`,
+      detailRight: changeText,
+      listSubtext: changeText,
+      title: `Paid ${received.toLocaleString()}៛ · ${changeText}`,
+    };
+  }
+
+  return {
+    label: "Cash",
+    badgeClass: "bg-[#F3EBE3] text-[#6B4A35] border border-[#E2D4C5]",
+    detailLeft: "Paid in Cash",
+    detailRight: null as string | null,
+    listSubtext: null as string | null,
+    title: "Paid in Cash",
+  };
+}
 
 export default function OrderHistory() {
 
@@ -27,21 +86,31 @@ export default function OrderHistory() {
 
   const orderGrid = orderListFormatted.map((order) => {
     return (
-      <div className="flex flex-col gap-3">
-        <div key={order[0]} className="font-bold ">{order[0]}</div>
+      <div key={order[0]} className="flex flex-col gap-3">
+        <div className="font-bold ">{order[0]}</div>
         <div className="grid [grid-template-columns:repeat(auto-fill,minmax(380px,1fr))] gap-5 w-full bg-[#F8F5F1] text-[#2B2119]">
           {order[1].map((order, index, arr ) => {
+            const payment = getPaymentDisplay(order);
             return (
               <div
                 key={order.order_id}
                 className="border-[1px] border-[#E8E0D7] rounded-xl max-w-6xl h-auto p-4 bg-white text-[#2B2119] px-6 "
               >
                 {/* First Part */}
-                <div className="border-b border-[#E8E0D7] ">
-                  <div className="font-semibold text-lg ">Order #{arr.length - index}</div>
-                  <div className="text-[#8B7B6E] font-[1.5rem]">
-                    {formatTime(order.created_at)}
+                <div className="border-b border-[#E8E0D7] pb-2 flex items-start justify-between gap-2">
+                  <div>
+                    <div className="font-semibold text-lg ">Order #{arr.length - index}</div>
+                    <div className="text-[#8B7B6E] font-[1.5rem]">
+                      {formatTime(order.created_at)}
+                    </div>
                   </div>
+                  {payment && (
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full text-xs font-semibold shrink-0 mt-0.5 ${payment.badgeClass}`}
+                    >
+                      {payment.label}
+                    </span>
+                  )}
                 </div>
 
                 {/* Second Part */}
@@ -75,12 +144,18 @@ export default function OrderHistory() {
                 </div>
 
                 {/* Total / Bottom */}
-                <div className="flex justify-between mt-4">
-                  Total{" "}
-                  <span className="font-semibold text-xl text-[#2B2119] ">
+                <div className="flex justify-between items-baseline mt-4">
+                  <span>Total</span>
+                  <span className="font-semibold text-xl text-[#2B2119] tabular-nums">
                     {order.total.toLocaleString()}៛
                   </span>
                 </div>
+                {payment && (
+                  <div className="flex justify-between items-center text-xs text-[#8B7B6E] tabular-nums mt-1">
+                    <span>{payment.detailLeft}</span>
+                    {payment.detailRight && <span>{payment.detailRight}</span>}
+                  </div>
+                )}
               </div>
             );
           })}
@@ -91,23 +166,24 @@ export default function OrderHistory() {
 //
   const orderListLayout = orderListFormatted.map((order) => {
     return (
-      <div className="">
-        <div className="flex pl-[1.5rem] items-center h-[3rem] font-bold bg-[#F7F5F1] " key={order[0]}>{order[0]}</div>
+      <div key={order[0]} className="">
+        <div className="flex pl-[1.5rem] items-center h-[3rem] font-bold bg-[#F7F5F1] ">{order[0]}</div>
         <div>
           {order[1].map((order, index, arr) => {
+            const payment = getPaymentDisplay(order);
             return (
               <div
-              key={index}
-              className="flex w-full p-4 px-6 rounded border-b border-[#E8E0D7] border-t "
+              key={order.order_id}
+              className="flex items-center w-full p-4 px-6 rounded border-b border-[#E8E0D7] border-t "
             >
               {/* Order */}
-              <div className="w-20 font-[600] whitespace-nowrap ">Order #{arr.length - index}</div>
+              <div className="w-20 shrink-0 font-[600] whitespace-nowrap ">Order #{arr.length - index}</div>
               {/* Time */}
-              <div className="mx-15 whitespace-nowrap text-[#8B7B6E]">
+              <div className="w-28 mx-10 shrink-0 whitespace-nowrap text-[#8B7B6E]">
                 {formatTime(order.created_at)}
               </div>
               {/* Items */}
-              <div className="flex gap-3 overflow-x-auto w-[45rem] whitespace-nowrap ">
+              <div className="flex gap-3 flex-1 min-w-0 pr-4 overflow-x-auto whitespace-nowrap ">
                 {order.order_items.map((item, idx) => {
                   const { displayName, extraShots, sweetener } =
                     parseOrderItemDisplay(item);
@@ -132,8 +208,30 @@ export default function OrderHistory() {
                   );
                 })}
               </div>
+              {/* Payment */}
+              <div
+                className="w-44 shrink-0 flex items-center gap-2 whitespace-nowrap"
+                title={payment?.title}
+              >
+                {payment ? (
+                  <>
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${payment.badgeClass}`}
+                    >
+                      {payment.label}
+                    </span>
+                    {payment.listSubtext && (
+                      <span className="text-xs text-[#8B7B6E] tabular-nums truncate">
+                        {payment.listSubtext}
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <span className="text-xs text-[#B3A598]">—</span>
+                )}
+              </div>
               {/* Total */}
-              <div className="ml-auto font-bold text-[1.125rem] whitespace-nowrap  ">
+              <div className="w-28 shrink-0 text-right font-bold text-[1.125rem] tabular-nums whitespace-nowrap  ">
                 {order.total.toLocaleString()}៛
               </div>
             </div>
@@ -205,11 +303,12 @@ export default function OrderHistory() {
       {listShown ? (
         // List Layout
         <div className="border rounded-xl bg-[#FBF8F4] border-[#E8E0D7] flex flex-col">
-          <div className="flex w-full p-4 px-6 text-[#8B7B6E]">
-            <span className="w-20">Order</span>
-            <span className="mx-10">Time</span>
-            <span>Items</span>
-            <span className="ml-auto">Total</span>
+          <div className="flex items-center w-full p-4 px-6 text-[#8B7B6E]">
+            <span className="w-20 shrink-0">Order</span>
+            <span className="w-28 mx-10 shrink-0">Time</span>
+            <span className="flex-1 min-w-0 pr-4">Items</span>
+            <span className="w-44 shrink-0">Payment</span>
+            <span className="w-28 shrink-0 text-right">Total</span>
           </div>
 
           <div className="bg-white border-[#E8E0D7] border-t  ">

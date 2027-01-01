@@ -1,26 +1,10 @@
 import React from 'react'
 import supabase from '../supabaseClient'
+import type { Order, PaymentMethod, QrBank } from '../types'
 
 interface Range {
   startDate: null |Date;
   endDate: null | Date;
-}
-interface OrderItem {
-  name: string;
-  price: number;
-  quantity: number;
-  sugar: number;
-
-}
-
-interface Order {
-  order_id: string;
-  created_at: string;
-  total: number;
-  order_number: number | null;
-  is_completed: boolean;
-  completed_at?: string | null;
-  order_items: OrderItem[];
 }
 
 const TIME_FORMATTER = new Intl.DateTimeFormat("en-US", {
@@ -82,6 +66,10 @@ function useOrderHistory() {
               total,
               order_number,
               is_completed,
+              payment_method,
+              qr_bank,
+              cash_received,
+              change_given,
               order_items(
                 name,
                 sugar,
@@ -120,6 +108,10 @@ function useOrderHistory() {
           completed_at: data.is_completed
             ? (completedMap[data.order_id] ?? data.created_at)
             : null,
+          payment_method: (data.payment_method as PaymentMethod | null) ?? null,
+          qr_bank: (data.qr_bank as QrBank | null) ?? null,
+          cash_received: data.cash_received != null ? Number(data.cash_received) : null,
+          change_given: data.change_given != null ? Number(data.change_given) : null,
           order_items: data.order_items
         }))
         setOrderList(mappedOrders)
