@@ -84,25 +84,25 @@ export default function SugarModal(props: SugarModalProps) {
 
       {/* Minimal Bottom Sheet */}
       <div
-        className={`fixed bottom-0 left-0 right-[22.5rem] bg-white rounded-t-3xl border-t border-[#E5DBD0] shadow-xl flex flex-col py-5 px-7 gap-4 z-20 transform-gpu will-change-transform transition-transform duration-200 ease-out ${
+        className={`fixed bottom-0 left-0 right-[22.5rem] bg-white rounded-t-3xl border-t border-[#E5DBD0] shadow-xl flex flex-col pt-8 pb-9 px-10 gap-6 z-20 transform-gpu will-change-transform transition-transform duration-200 ease-out ${
           props.isOpen
             ? "translate-y-0 pointer-events-auto"
             : "translate-y-full pointer-events-none"
         }`}
       >
         {/* Header */}
-        <div className="flex justify-between items-center gap-3">
-          <div className="flex items-baseline gap-2.5 min-w-0">
-            <span className="font-bold text-lg text-[#2B2119] truncate">
+        <div className="flex justify-between items-center gap-4">
+          <div className="flex items-baseline gap-3 min-w-0">
+            <span className="font-bold text-[1.375rem] text-[#2B2119] truncate">
               {props.selected?.name?.trim() || "Customize"}
             </span>
             {props.selected && (
               <>
-                <span className="text-sm font-semibold text-[#6B4A35] tabular-nums shrink-0">
+                <span className="text-base font-semibold text-[#6B4A35] tabular-nums shrink-0">
                   {finalUnitPrice.toLocaleString()}៛
                 </span>
                 {extraShotCost > 0 && (
-                  <span className="text-xs text-[#8B7B6E] tabular-nums shrink-0">
+                  <span className="text-sm text-[#8B7B6E] tabular-nums shrink-0">
                     (+{extraShotCost.toLocaleString()}៛)
                   </span>
                 )}
@@ -111,23 +111,23 @@ export default function SugarModal(props: SugarModalProps) {
           </div>
           <button
             type="button"
-            className="w-8 h-8 rounded-xl bg-[#F4EFEA] text-[#2B2119] hover:bg-[#E5DBD0] flex items-center justify-center transition cursor-pointer shrink-0"
+            className="w-10 h-10 rounded-xl bg-[#F4EFEA] text-[#2B2119] hover:bg-[#E5DBD0] flex items-center justify-center transition cursor-pointer shrink-0"
             onClick={handleClose}
             aria-label="Close customization modal"
           >
-            <RxCross2 size={17} />
+            <RxCross2 size={19} />
           </button>
         </div>
 
-        <form id="sugarForm" onSubmit={handleSubmit} className="space-y-4">
+        <form id="sugarForm" onSubmit={handleSubmit} className="space-y-6">
           {/* Coffee-Only Split Row: Sweetener + Extra Shot */}
           {props.isCoffee && (
-            <div className="flex flex-wrap sm:flex-nowrap items-end gap-3">
-              <div className="flex-1 min-w-[210px] space-y-1.5">
-                <span className="block text-xs font-medium text-[#8B7B6E]">
+            <div className="flex flex-wrap sm:flex-nowrap items-end gap-6">
+              <div className="flex-1 min-w-[240px] space-y-2.5">
+                <span className="block text-[13px] font-medium text-[#8B7B6E]">
                   Sweetener
                 </span>
-                <div className="grid grid-cols-4 p-1 rounded-xl bg-[#F4EFEA]">
+                <div className="grid grid-cols-4 p-1.5 gap-1.5 rounded-2xl bg-[#F4EFEA]">
                   {SWEETENERS.map((opt) => {
                     const active = sweetener === opt;
                     return (
@@ -135,7 +135,7 @@ export default function SugarModal(props: SugarModalProps) {
                         key={opt}
                         type="button"
                         onClick={() => setSweetener(opt)}
-                        className={`h-9 rounded-lg text-sm transition cursor-pointer ${
+                        className={`h-12 rounded-xl text-[15px] transition cursor-pointer ${
                           active
                             ? "bg-[#6B4A35] text-white font-semibold shadow-xs"
                             : "text-[#6E5F53] hover:text-[#2B2119] font-medium"
@@ -148,15 +148,15 @@ export default function SugarModal(props: SugarModalProps) {
                 </div>
               </div>
 
-              <div className="shrink-0 space-y-1.5">
-                <span className="block text-xs font-medium text-[#8B7B6E]">
+              <div className="shrink-0 space-y-2.5">
+                <span className="block text-[13px] font-medium text-[#8B7B6E]">
                   Extra Shot
                 </span>
                 {extraShots === 0 ? (
                   <button
                     type="button"
                     onClick={() => setExtraShots(1)}
-                    className="h-11 px-3.5 rounded-xl border border-[#DFD5CA] bg-[#FAF7F3] text-[#2B2119] hover:border-[#6B4A35] text-sm font-medium transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
+                    className="h-[3.75rem] px-5 rounded-2xl border border-[#DFD5CA] bg-[#FAF7F3] text-[#2B2119] hover:border-[#6B4A35] text-[15px] font-medium transition cursor-pointer flex items-center gap-2 whitespace-nowrap"
                   >
                     <span>+ Extra Shot</span>
                     <span className="text-xs text-[#8B7B6E] tabular-nums">
@@ -164,16 +164,16 @@ export default function SugarModal(props: SugarModalProps) {
                     </span>
                   </button>
                 ) : (
-                  <div className="h-11 px-1.5 rounded-xl bg-[#6B4A35] text-white flex items-center gap-2 shadow-xs">
+                  <div className="h-[3.75rem] px-2.5 rounded-2xl bg-[#6B4A35] text-white flex items-center gap-3 shadow-xs">
                     <button
                       type="button"
                       onClick={() => setExtraShots((s) => Math.max(0, s - 1))}
                       aria-label="Remove extra shot"
-                      className="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 flex items-center justify-center transition cursor-pointer"
+                      className="w-10 h-10 rounded-xl bg-white/15 hover:bg-white/25 flex items-center justify-center transition cursor-pointer"
                     >
-                      <FiMinus size={14} />
+                      <FiMinus size={16} />
                     </button>
-                    <span className="min-w-[64px] text-center text-sm font-semibold tabular-nums whitespace-nowrap">
+                    <span className="min-w-[76px] text-center text-[15px] font-semibold tabular-nums whitespace-nowrap">
                       +{extraShots} {extraShots === 1 ? "Shot" : "Shots"}
                     </span>
                     <button
@@ -183,9 +183,9 @@ export default function SugarModal(props: SugarModalProps) {
                       }
                       disabled={extraShots >= MAX_EXTRA_SHOTS}
                       aria-label="Add extra shot"
-                      className="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 disabled:opacity-40 flex items-center justify-center transition cursor-pointer"
+                      className="w-10 h-10 rounded-xl bg-white/15 hover:bg-white/25 disabled:opacity-40 flex items-center justify-center transition cursor-pointer"
                     >
-                      <FiPlus size={14} />
+                      <FiPlus size={16} />
                     </button>
                   </div>
                 )}
@@ -194,11 +194,11 @@ export default function SugarModal(props: SugarModalProps) {
           )}
 
           {/* Minimal Sweetness Strip + On-Demand Custom Slider */}
-          <div className="space-y-2">
-            <span className="block text-xs font-medium text-[#8B7B6E]">
+          <div className="space-y-2.5">
+            <span className="block text-[13px] font-medium text-[#8B7B6E]">
               Sweetness
             </span>
-            <div className="grid grid-cols-6 p-1 rounded-xl bg-[#F4EFEA] gap-0.5">
+            <div className="grid grid-cols-6 p-1.5 rounded-2xl bg-[#F4EFEA] gap-1.5">
               {PRESETS.map((level) => {
                 const active = !customOpen && sugarLevel === level;
                 return (
@@ -209,7 +209,7 @@ export default function SugarModal(props: SugarModalProps) {
                       setSugarLevel(level);
                       setCustomOpen(false);
                     }}
-                    className={`h-9 rounded-lg text-sm tabular-nums transition cursor-pointer ${
+                    className={`h-12 rounded-xl text-[15px] tabular-nums transition cursor-pointer ${
                       active
                         ? "bg-[#6B4A35] text-white font-semibold shadow-xs"
                         : "text-[#6E5F53] hover:text-[#2B2119] font-medium"
@@ -222,7 +222,7 @@ export default function SugarModal(props: SugarModalProps) {
               <button
                 type="button"
                 onClick={() => setCustomOpen((prev) => !prev)}
-                className={`h-9 rounded-lg text-sm tabular-nums transition cursor-pointer ${
+                className={`h-12 rounded-xl text-[15px] tabular-nums transition cursor-pointer ${
                   customActive
                     ? "bg-[#6B4A35] text-white font-semibold shadow-xs"
                     : "text-[#6E5F53] hover:text-[#2B2119] font-medium"
@@ -233,15 +233,15 @@ export default function SugarModal(props: SugarModalProps) {
             </div>
 
             {customOpen && (
-              <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-[#FAF7F3] border border-[#E8E0D7]">
+              <div className="mt-3 flex items-center gap-4 px-4 py-3.5 rounded-2xl bg-[#FAF7F3] border border-[#E8E0D7]">
                 <button
                   type="button"
                   onClick={() => setSugarLevel((prev) => clampSugar(prev - 5))}
                   disabled={sugarLevel <= 0}
                   aria-label="Decrease sweetness by 5%"
-                  className="w-7 h-7 rounded-lg bg-white border border-[#DFD5CA] text-[#2B2119] hover:border-[#6B4A35] disabled:opacity-40 flex items-center justify-center transition cursor-pointer shrink-0"
+                  className="w-9 h-9 rounded-xl bg-white border border-[#DFD5CA] text-[#2B2119] hover:border-[#6B4A35] disabled:opacity-40 flex items-center justify-center transition cursor-pointer shrink-0"
                 >
-                  <FiMinus size={14} />
+                  <FiMinus size={15} />
                 </button>
                 <input
                   type="range"
@@ -261,11 +261,11 @@ export default function SugarModal(props: SugarModalProps) {
                   onClick={() => setSugarLevel((prev) => clampSugar(prev + 5))}
                   disabled={sugarLevel >= MAX_SUGAR}
                   aria-label="Increase sweetness by 5%"
-                  className="w-7 h-7 rounded-lg bg-white border border-[#DFD5CA] text-[#2B2119] hover:border-[#6B4A35] disabled:opacity-40 flex items-center justify-center transition cursor-pointer shrink-0"
+                  className="w-9 h-9 rounded-xl bg-white border border-[#DFD5CA] text-[#2B2119] hover:border-[#6B4A35] disabled:opacity-40 flex items-center justify-center transition cursor-pointer shrink-0"
                 >
-                  <FiPlus size={14} />
+                  <FiPlus size={15} />
                 </button>
-                <span className="min-w-[42px] text-right text-sm font-bold text-[#6B4A35] tabular-nums shrink-0">
+                <span className="min-w-[48px] text-right text-[15px] font-bold text-[#6B4A35] tabular-nums shrink-0">
                   {sugarLevel}%
                 </span>
               </div>
@@ -273,15 +273,17 @@ export default function SugarModal(props: SugarModalProps) {
           </div>
 
           {/* Submit CTA */}
-          <button
-            type="submit"
-            className="w-full h-11 px-5 rounded-xl bg-[#6B4A35] hover:bg-[#583B29] active:scale-[0.99] text-white font-semibold text-sm transition cursor-pointer flex items-center justify-between"
-          >
-            <span>Add to Order</span>
-            <span className="px-2.5 py-0.5 rounded-md bg-white/15 tabular-nums text-xs">
-              {finalUnitPrice.toLocaleString()}៛
-            </span>
-          </button>
+          <div className="pt-1">
+            <button
+              type="submit"
+              className="w-full h-[3.38rem] px-6 rounded-2xl bg-[#6B4A35] hover:bg-[#583B29] active:scale-[0.99] text-white font-semibold text-base transition cursor-pointer flex items-center justify-between"
+            >
+              <span>Add to Order</span>
+              <span className="px-3 py-1 rounded-lg bg-white/15 tabular-nums text-sm">
+                {finalUnitPrice.toLocaleString()}៛
+              </span>
+            </button>
+          </div>
         </form>
       </div>
     </div>
