@@ -1,5 +1,5 @@
 import type { SweetenerType } from "./menu";
-import type { PaymentMethod, QrBank } from "./order";
+import type { OrderPaymentLine, PaymentMethod, QrBank } from "./order";
 
 export type AnalyticsPreset = "today" | "7d" | "30d" | "month" | "custom";
 
@@ -49,6 +49,7 @@ export interface AnalyticsOrderRecord {
   cash_received: number | null;
   change_given: number | null;
   qr_amount: number | null;
+  order_payments?: OrderPaymentLine[];
   order_items: AnalyticsOrderItemRecord[];
 }
 

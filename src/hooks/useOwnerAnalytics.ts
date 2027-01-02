@@ -7,8 +7,10 @@ import type {
   AnalyticsPreset,
   AnalyticsProductMeta,
   InventoryItem,
+  OrderPaymentLine,
   PaymentMethod,
   QrBank,
+  SplitTenderMethod,
 } from "../types";
 import {
   computeOwnerAnalytics,
@@ -47,6 +49,10 @@ async function fetchOrdersInRange(
         cash_received,
         change_given,
         qr_amount,
+        order_payments(
+          method,
+          amount
+        ),
         order_items(
           product_id,
           name,
@@ -79,6 +85,12 @@ async function fetchOrdersInRange(
         change_given:
           row.change_given != null ? Number(row.change_given) : null,
         qr_amount: row.qr_amount != null ? Number(row.qr_amount) : null,
+        order_payments: (row.order_payments ?? []).map(
+          (p): OrderPaymentLine => ({
+            method: p.method as SplitTenderMethod,
+            amount: Number(p.amount) || 0,
+          })
+        ),
         order_items: (row.order_items ?? []).map((item) => ({
           product_id: item.product_id ?? null,
           name: item.name ?? "",

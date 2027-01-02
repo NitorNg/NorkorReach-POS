@@ -6,6 +6,7 @@ import {
   isPendingPaymentOrder,
   mergeTodayAndPendingOrders,
   normalizeCustomerNote,
+  removeOrderById,
 } from "../orders";
 
 function makeOrder(overrides: Partial<Order> = {}): Order {
@@ -94,5 +95,12 @@ describe("pending orders invariants", () => {
     expect(normalizeCustomerNote("  Bong Dara  ")).toBe("Bong Dara");
     expect(normalizeCustomerNote("   ")).toBeNull();
     expect(normalizeCustomerNote(null)).toBeNull();
+  });
+
+  it("removes only the targeted order by ID without mutating remaining orders", () => {
+    const o1 = makeOrder({ order_id: "o-1" });
+    const o2 = makeOrder({ order_id: "o-2" });
+    expect(removeOrderById([o1, o2], "o-1")).toEqual([o2]);
+    expect(removeOrderById([o1, o2], "missing")).toEqual([o1, o2]);
   });
 });

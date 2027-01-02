@@ -438,30 +438,55 @@ function computePayments(
         qrOtherCount += 1;
       }
     } else if (order.payment_method === "mixed") {
-      const cashPart =
-        order.cash_received != null
-          ? Math.min(total, Math.max(0, Number(order.cash_received)))
-          : 0;
-      const qrPart =
-        order.qr_amount != null
-          ? Math.max(0, Number(order.qr_amount))
-          : Math.max(0, total - cashPart);
+      const splitLines = order.order_payments ?? [];
+      if (splitLines.length > 0) {
+        let sawCash = false;
+        let sawAba = false;
+        let sawAcleda = false;
+        for (const line of splitLines) {
+          const amt = Math.max(0, Number(line.amount) || 0);
+          if (amt <= 0) continue;
+          if (line.method === "cash") {
+            cashNetRevenue += amt;
+            cashTendered += amt;
+            sawCash = true;
+          } else if (line.method === "aba") {
+            abaRevenue += amt;
+            sawAba = true;
+          } else if (line.method === "acleda") {
+            acledaRevenue += amt;
+            sawAcleda = true;
+          }
+        }
+        if (sawCash) cashCount += 1;
+        if (sawAba) abaCount += 1;
+        if (sawAcleda) acledaCount += 1;
+      } else {
+        const cashPart =
+          order.cash_received != null
+            ? Math.min(total, Math.max(0, Number(order.cash_received)))
+            : 0;
+        const qrPart =
+          order.qr_amount != null
+            ? Math.max(0, Number(order.qr_amount))
+            : Math.max(0, total - cashPart);
 
-      if (cashPart > 0) {
-        cashNetRevenue += cashPart;
-        cashTendered += cashPart;
-        cashCount += 1;
-      }
-      if (qrPart > 0) {
-        if (order.qr_bank === "aba") {
-          abaRevenue += qrPart;
-          abaCount += 1;
-        } else if (order.qr_bank === "acleda") {
-          acledaRevenue += qrPart;
-          acledaCount += 1;
-        } else {
-          qrOtherRevenue += qrPart;
-          qrOtherCount += 1;
+        if (cashPart > 0) {
+          cashNetRevenue += cashPart;
+          cashTendered += cashPart;
+          cashCount += 1;
+        }
+        if (qrPart > 0) {
+          if (order.qr_bank === "aba") {
+            abaRevenue += qrPart;
+            abaCount += 1;
+          } else if (order.qr_bank === "acleda") {
+            acledaRevenue += qrPart;
+            acledaCount += 1;
+          } else {
+            qrOtherRevenue += qrPart;
+            qrOtherCount += 1;
+          }
         }
       }
     } else if (order.payment_method === "cash") {

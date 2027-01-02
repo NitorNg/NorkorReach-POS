@@ -9,7 +9,9 @@ interface CartProps {
   onAdd: (items: CartItem) => void;
   onRemove: (items: CartItem) => void;
   onOpenOrders: () => void;
+  onOpenPendingOrders: () => void;
   activeOrderCount: number;
+  pendingOrderCount: number;
   handleClear: () => void;
   sum: number;
   orderSuccess: boolean;
@@ -78,25 +80,51 @@ function Cart(props: CartProps) {
 
   return (
     <div className="border border-gray-200 p-2 w-[360px] bg-white h-screen overflow-hidden">
-      <div className="py-7 flex justify-between items-center pr-5">
-        <div className="flex items-center gap-2.5 pl-4">
-          <h1 className="font-[500] text-[1.375rem] text-[#2B2119]">
+      <div className="py-7 flex justify-between items-center pr-4">
+        <div className="flex items-center gap-2 pl-3 min-w-0">
+          <h1 className="font-[500] text-[1.25rem] text-[#2B2119] whitespace-nowrap">
             Current Order
           </h1>
-          <button
-            type="button"
-            onClick={props.onOpenOrders}
-            title="Active Orders"
-            className="flex items-center gap-1.5 h-8 px-2.5 rounded-xl bg-[#FAF7F3] border border-[#E5DBD0] text-[#2B2119] hover:border-[#6B4A35] active:scale-95 transition cursor-pointer"
-          >
-            <HiOutlineClipboardList size={16} className="text-[#6B4A35]" />
-            <span className="min-w-[20px] h-[20px] px-1 rounded-full bg-[#B4532A] text-white font-bold text-xs flex items-center justify-center tabular-nums">
-              {props.activeOrderCount ?? 0}
-            </span>
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={props.onOpenOrders}
+              title="Active Orders"
+              className="flex items-center gap-1.5 h-8 px-2 rounded-xl bg-[#FAF7F3] border border-[#E5DBD0] text-[#2B2119] hover:border-[#6B4A35] active:scale-95 transition cursor-pointer"
+            >
+              <HiOutlineClipboardList size={15} className="text-[#6B4A35]" />
+              <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[#B4532A] text-white font-bold text-[11px] flex items-center justify-center tabular-nums">
+                {props.activeOrderCount ?? 0}
+              </span>
+            </button>
+            {props.pendingOrderCount > 0 && (
+              <>
+                <span
+                  className="text-[#CFC4B8] text-xs select-none"
+                  aria-hidden="true"
+                >
+                  |
+                </span>
+                <button
+                  type="button"
+                  onClick={props.onOpenPendingOrders}
+                  title="Pending Orders"
+                  aria-label={`Pending orders (${props.pendingOrderCount})`}
+                  className="flex items-center gap-1 h-8 px-2 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626] hover:border-[#DC2626] active:scale-95 transition cursor-pointer"
+                >
+                  <span className="w-4 h-4 rounded-full bg-[#DC2626] text-white font-extrabold text-[10px] leading-none flex items-center justify-center">
+                    !
+                  </span>
+                  <span className="text-xs font-bold tabular-nums">
+                    ({props.pendingOrderCount})
+                  </span>
+                </button>
+              </>
+            )}
+          </div>
         </div>
         <button
-          className="text-red-700 text-xl cursor-pointer"
+          className="text-red-700 text-xl cursor-pointer shrink-0"
           onClick={props.handleClear}
         >
           <GoTrash />

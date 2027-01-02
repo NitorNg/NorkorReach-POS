@@ -1,4 +1,9 @@
-import type { CashCurrency } from "../types";
+import type {
+  CashCurrency,
+  OrderPaymentLine,
+  PaymentDetails,
+  SplitTenderMethod,
+} from "../types";
 
 export const USD_TO_KHR = 4000;
 export const KHR_PRESETS = [5000, 10000, 20000, 50000, 100000] as const;
@@ -159,4 +164,171 @@ export function calculateMixedPayment(
     isValidSplit,
     coversOrExceedsTotal,
   };
+}
+
+export interface SplitPaymentsSummary {
+  paidKhr: number;
+  remainingKhr: number;
+  isComplete: boolean;
+  cashTotalKhr: number;
+  abaTotalKhr: number;
+  acledaTotalKhr: number;
+}
+
+export function summarizeSplitPayments(
+  lines: readonly OrderPaymentLine[],
+  totalKhr: number
+): SplitPaymentsSummary {
+  let cashTotalKhr = 0;
+  let abaTotalKhr = 0;
+  let acledaTotalKhr = 0;
+
+  for (const line of lines) {
+    const amt = Math.max(0, Math.round(Number(line.amount) || 0));
+    if (line.method === "cash") cashTotalKhr += amt;
+    else if (line.method === "aba") abaTotalKhr += amt;
+    else if (line.method === "acleda") acledaTotalKhr += amt;
+  }
+
+  const paidKhr = cashTotalKhr + abaTotalKhr + acledaTotalKhr;
+  const remainingKhr = Math.max(0, totalKhr - paidKhr);
+  const isComplete = totalKhr > 0 ? paidKhr >= totalKhr : true;
+
+  return {
+    paidKhr,
+    remainingKhr,
+    isComplete,
+    cashTotalKhr,
+    abaTotalKhr,
+    acledaTotalKhr,
+  };
+}
+
+export interface SplitEntryResolution {
+  amountKhr: number;
+  isFullRemainder: boolean;
+  isValid: boolean;
+  exceedsRemaining: boolean;
+}
+
+export function resolveSplitEntryAmount(
+  rawInput: string,
+  currency: CashCurrency,
+  remainingKhr: number
+): SplitEntryResolution {
+  if (remainingKhr <= 0) {
+    return {
+      amountKhr: 0,
+      isFullRemainder: false,
+      isValid: false,
+      exceedsRemaining: false,
+    };
+  }
+
+  if (rawInput.trim() === "") {
+    return {
+      amountKhr: remainingKhr,
+      isFullRemainder: true,
+      isValid: true,
+      exceedsRemaining: false,
+    };
+  }
+
+  const parsed = Number(rawInput);
+  const validVal = Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+  const amountKhr =
+    currency === "KHR"
+      ? Math.round(validVal)
+      : Math.round(validVal * USD_TO_KHR);
+
+  if (amountKhr <= 0) {
+    return {
+      amountKhr: 0,
+      isFullRemainder: false,
+      isValid: false,
+      exceedsRemaining: false,
+    };
+  }
+
+  if (amountKhr > remainingKhr) {
+    return {
+      amountKhr,
+      isFullRemainder: false,
+      isValid: false,
+      exceedsRemaining: true,
+    };
+  }
+
+  return {
+    amountKhr,
+    isFullRemainder: amountKhr === remainingKhr,
+    isValid: true,
+    exceedsRemaining: false,
+  };
+}
+
+export function buildMixedPaymentDetails(
+  lines: readonly OrderPaymentLine[]
+): PaymentDetails {
+  const cleanLines: OrderPaymentLine[] = lines
+    .map((line) => ({
+      method: line.method,
+      amount: Math.max(0, Math.round(Number(line.amount) || 0)),
+    }))
+    .filter((line) => line.amount > 0);
+
+  if (cleanLines.length === 1) {
+    const only = cleanLines[0];
+    if (only.method === "cash") {
+      return {
+        payment_method: "cash",
+        qr_bank: null,
+        cash_received: only.amount,
+        change_given: 0,
+        qr_amount: null,
+        payments: [],
+      };
+    }
+    return {
+      payment_method: "qr",
+      qr_bank: only.method,
+      cash_received: null,
+      change_given: null,
+      qr_amount: null,
+      payments: [],
+    };
+  }
+
+  const summary = summarizeSplitPayments(cleanLines, 0);
+  const qrTotal = summary.abaTotalKhr + summary.acledaTotalKhr;
+  const singleBank =
+    summary.abaTotalKhr > 0 && summary.acledaTotalKhr === 0
+      ? "aba"
+      : summary.acledaTotalKhr > 0 && summary.abaTotalKhr === 0
+        ? "acleda"
+        : null;
+
+  return {
+    payment_method: "mixed",
+    qr_bank: singleBank,
+    cash_received: summary.cashTotalKhr > 0 ? summary.cashTotalKhr : null,
+    change_given: summary.cashTotalKhr > 0 ? 0 : null,
+    qr_amount: qrTotal > 0 ? qrTotal : null,
+    payments: cleanLines,
+  };
+}
+
+export function formatSplitMethodLabel(method: SplitTenderMethod): string {
+  if (method === "cash") return "Cash";
+  if (method === "aba") return "ABA";
+  return "ACLEDA";
+}
+
+export function formatSplitSummary(lines: readonly OrderPaymentLine[]): string {
+  return lines
+    .map(
+      (line) =>
+        `${formatSplitMethodLabel(line.method)} ${line.amount.toLocaleString()}៛`
+    )
+    .join(", ");
 }

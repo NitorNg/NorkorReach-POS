@@ -107,6 +107,39 @@ export type Database = {
           },
         ];
       };
+      order_payments: {
+        Row: {
+          amount: number;
+          created_at: string;
+          id: string;
+          method: string;
+          order_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          created_at?: string;
+          id?: string;
+          method: string;
+          order_id: string;
+        };
+        Update: {
+          amount?: number;
+          created_at?: string;
+          id?: string;
+          method?: string;
+          order_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "order_payments_order_id_fkey";
+            columns: ["order_id"];
+            isOneToOne: false;
+            referencedRelation: "orders";
+            referencedColumns: ["order_id"];
+          },
+        ];
+      };
       orders: {
         Row: {
           cash_received: number | null;
@@ -194,6 +227,10 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      delete_order_as_owner: {
+        Args: { target_order_id: string };
+        Returns: boolean;
+      };
       is_owner: {
         Args: Record<PropertyKey, never>;
         Returns: boolean;

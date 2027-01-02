@@ -4,26 +4,27 @@ import { FiArrowLeft, FiDelete } from "react-icons/fi";
 import { RxCross2 } from "react-icons/rx";
 import { useWindowKeyDown } from "../hooks/useBrowser";
 import type {
-  CartItem,
   CashCurrency,
-  OrderItem,
+  OrderPaymentLine,
   PaymentDetails,
   PaymentDraft,
   QrBank,
+  SplitTenderMethod,
 } from "../types";
-import { parseOrderItemDisplay } from "../utils/orderItemFormat";
 import {
   applyKeypadDecimal,
   applyKeypadDigit,
   applyKeypadTripleZero,
-  calculateMixedPayment,
+  buildMixedPaymentDetails,
+  formatSplitMethodLabel,
   formatUsdAmount,
   MIXED_KHR_PRESETS,
   MIXED_USD_PRESETS,
+  resolveSplitEntryAmount,
+  summarizeSplitPayments,
   USD_TO_KHR,
 } from "../utils/payment";
-
-type ReceiptLineItem = CartItem | OrderItem;
+import ThermalReceipt, { type ReceiptLineItem } from "./ThermalReceipt";
 
 interface PaymentModalProps {
   mode?: "checkout" | "settle";
@@ -59,7 +60,7 @@ export default function PaymentModal({
   onClose,
 }: PaymentModalProps) {
   const isSettle = mode === "settle";
-  const [view, setView] = React.useState<"actions" | "mixed">(
+  const [view, setView] = React.useState<"actions" | "mixed" | "staff_confirm">(
     () => initialDraft.view
   );
   const [currency, setCurrency] = React.useState<CashCurrency>(
@@ -68,18 +69,19 @@ export default function PaymentModal({
   const [rawInput, setRawInput] = React.useState<string>(
     () => initialDraft.rawInput
   );
+  const [splitLines, setSplitLines] = React.useState<OrderPaymentLine[]>(
+    () => initialDraft.splitLines ?? []
+  );
   const [openedAt] = React.useState(() => RECEIPT_TIME_FMT.format(new Date()));
 
-  const {
-    validValue,
-    cashKhr,
-    qrRemainderKhr,
-    isValidSplit,
-    coversOrExceedsTotal,
-  } = calculateMixedPayment(rawInput, currency, total);
+  const splitSummary = summarizeSplitPayments(splitLines, total);
+  const entry = resolveSplitEntryAmount(
+    rawInput,
+    currency,
+    splitSummary.remainingKhr
+  );
 
-  const totalUsdLabel = `$${(total / USD_TO_KHR).toFixed(2)}`;
-  const qrRemainderUsd = `$${(qrRemainderKhr / USD_TO_KHR).toFixed(2)}`;
+  const remainingUsdLabel = `$${(splitSummary.remainingKhr / USD_TO_KHR).toFixed(2)}`;
 
   function handleSelectQrBank(bank: QrBank) {
     onConfirmPayment(
@@ -89,8 +91,9 @@ export default function PaymentModal({
         cash_received: null,
         change_given: null,
         qr_amount: null,
+        payments: [],
       },
-      { view: "actions", currency, rawInput: "" }
+      { view: "actions", currency, rawInput: "", splitLines: [] }
     );
   }
 
@@ -102,8 +105,9 @@ export default function PaymentModal({
         cash_received: total,
         change_given: 0,
         qr_amount: null,
+        payments: [],
       },
-      { view: "actions", currency, rawInput: "" }
+      { view: "actions", currency, rawInput: "", splitLines: [] }
     );
   }
 
@@ -115,27 +119,46 @@ export default function PaymentModal({
         cash_received: null,
         change_given: null,
         qr_amount: null,
+        payments: [],
       },
-      { view: "actions", currency, rawInput: "" }
+      { view: "actions", currency, rawInput: "", splitLines: [] }
     );
   }
 
-  function handleConfirmMixed(bank: QrBank) {
-    if (!isValidSplit) return;
-    onConfirmPayment(
-      {
-        payment_method: "mixed",
-        qr_bank: bank,
-        cash_received: cashKhr,
-        change_given: 0,
-        qr_amount: qrRemainderKhr,
-      },
-      { view: "mixed", currency, rawInput }
-    );
+  function handleApplySplitTender(method: SplitTenderMethod) {
+    if (!entry.isValid) return;
+
+    const nextLines: OrderPaymentLine[] = [
+      ...splitLines,
+      { method, amount: entry.amountKhr },
+    ];
+    const nextSummary = summarizeSplitPayments(nextLines, total);
+
+    if (nextSummary.isComplete) {
+      onConfirmPayment(buildMixedPaymentDetails(nextLines), {
+        view: "mixed",
+        currency,
+        rawInput: "",
+        splitLines: nextLines,
+      });
+      return;
+    }
+
+    setSplitLines(nextLines);
+    setRawInput("");
+  }
+
+  function handleRemoveSplitLine(indexToRemove: number) {
+    setSplitLines((prev) => prev.filter((_, idx) => idx !== indexToRemove));
   }
 
   function handleClose() {
-    onClose({ view, currency, rawInput });
+    onClose({
+      view: view === "mixed" ? "mixed" : "actions",
+      currency,
+      rawInput,
+      splitLines,
+    });
   }
 
   function handleSwitchCurrency(nextCurrency: CashCurrency) {
@@ -169,7 +192,7 @@ export default function PaymentModal({
 
     if (e.key === "Escape") {
       e.preventDefault();
-      if (view === "mixed") {
+      if (view === "mixed" || view === "staff_confirm") {
         setView("actions");
       } else {
         handleClose();
@@ -194,7 +217,6 @@ export default function PaymentModal({
     }
   });
 
-  const cashPartForReceipt = Math.min(cashKhr, total);
   const receiptSubtitle = isSettle
     ? `${
         orderNumber != null
@@ -202,6 +224,10 @@ export default function PaymentModal({
           : "Pending Order"
       }${customerNote ? ` (${customerNote})` : ""}`
     : openedAt;
+
+  const buttonAmountLabel = entry.isValid
+    ? `${entry.amountKhr.toLocaleString()}៛`
+    : "";
 
   return (
     <div
@@ -213,103 +239,74 @@ export default function PaymentModal({
         className="w-full max-w-[920px] bg-white rounded-xl shadow-2xl border border-[#DFD5CA] overflow-hidden grid grid-cols-1 md:grid-cols-[360px_1fr]"
       >
         {/* Left: Thermal Cafe Receipt */}
-        <div className="flex items-center justify-center p-7 sm:p-9 bg-[#EFEAE2] border-b md:border-b-0 md:border-r border-[#E2D9CE]">
-          <div className="w-full max-w-[300px]">
-            <div className="receipt-paper border border-[#E5DDD3] rounded-t-[4px] px-5 py-5 text-[#2B2119] space-y-4">
-              <div className="text-center pb-3 border-b border-dashed border-[#D8CEC3] space-y-1">
-                <img
-                  src="/logo-banner.png"
-                  alt="NorkorReach Coffee"
-                  className="h-12 w-auto mx-auto object-contain mix-blend-multiply"
-                />
-                <div
-                  className={`text-xs tabular-nums ${
-                    isSettle ? "font-semibold text-[#6B4A35]" : "text-[#8B7B6E]"
-                  }`}
-                >
-                  {receiptSubtitle}
-                </div>
-              </div>
-
-              <div className="space-y-2.5 text-xs max-h-[220px] overflow-y-auto pr-1">
-                {cart.map((item, idx) => {
-                  const { displayName, shotLabel, sweetnessLabel } =
-                    parseOrderItemDisplay(item);
-                  const mods = [shotLabel, sweetnessLabel]
-                    .filter(Boolean)
-                    .join(", ");
-                  return (
-                    <div key={`${item.name}-${idx}`}>
-                      <div className="flex justify-between gap-2 font-semibold text-[13px]">
-                        <span className="min-w-0 break-words">
-                          {item.quantity}x {displayName}
+        <ThermalReceipt
+          items={cart}
+          itemCount={itemCount}
+          total={total}
+          subtitle={receiptSubtitle}
+          subtitleHighlight={isSettle}
+          footer={
+            view === "mixed" ? (
+              <div className="pt-3 border-t border-dashed border-[#D8CEC3] space-y-2 text-xs tabular-nums">
+                {splitLines.length > 0 && (
+                  <div className="space-y-1.5">
+                    {splitLines.map((line, idx) => (
+                      <div
+                        key={`${line.method}-${idx}`}
+                        className="flex items-center justify-between gap-2"
+                      >
+                        <span className="text-[#6B4A35] font-medium">
+                          {formatSplitMethodLabel(line.method)}
                         </span>
-                        <span className="tabular-nums shrink-0">
-                          {(item.price * item.quantity).toLocaleString()}៛
-                        </span>
-                      </div>
-                      {mods && (
-                        <div className="pl-2.5 mt-0.5 text-xs text-[#8B7B6E] border-l border-[#E2D8CE] ml-1">
-                          {mods}
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-semibold text-[#2B2119]">
+                            {line.amount.toLocaleString()}៛
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveSplitLine(idx)}
+                            aria-label={`Remove ${formatSplitMethodLabel(line.method)} payment`}
+                            className="w-4 h-4 rounded text-[#8B7B6E] hover:text-[#B8413E] hover:bg-[#F2ECE5] flex items-center justify-center transition cursor-pointer"
+                          >
+                            <RxCross2 size={11} />
+                          </button>
                         </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
 
-              <div className="pt-3 border-t border-dashed border-[#D8CEC3] space-y-1">
-                <div className="flex items-baseline justify-between">
-                  <span className="text-xs uppercase tracking-wider font-semibold text-[#8B7B6E]">
-                    Total Due
-                  </span>
-                  <span className="text-xl font-bold tabular-nums text-[#2B2119]">
-                    {total.toLocaleString()}៛
-                  </span>
-                </div>
-                <div className="flex justify-between text-xs text-[#8B7B6E] tabular-nums">
+                <div
+                  className={`flex items-center justify-between font-semibold ${
+                    splitLines.length > 0
+                      ? "pt-1.5 border-t border-dashed border-[#E5DDD3]"
+                      : ""
+                  } text-[#B4532A]`}
+                >
+                  <span>Remaining</span>
                   <span>
-                    {itemCount} {itemCount === 1 ? "item" : "items"}
+                    {splitSummary.remainingKhr.toLocaleString()}៛ (
+                    {remainingUsdLabel})
                   </span>
-                  <span>{totalUsdLabel} USD</span>
                 </div>
               </div>
+            ) : view === "staff_confirm" ? (
+              <div className="pt-3 border-t border-dashed border-[#D8CEC3] flex items-center justify-between text-xs text-[#6B4A35]">
+                <span>Method</span>
+                <span className="font-semibold text-[#2B2119]">Staff (0៛)</span>
+              </div>
+            ) : (
+              <div className="pt-3 border-t border-dashed border-[#D8CEC3] flex items-center justify-between text-xs text-[#8B7B6E]">
+                <span>Status</span>
+                <span className="font-semibold text-[#6B4A35]">
+                  Awaiting payment
+                </span>
+              </div>
+            )
+          }
+        />
 
-              {view === "mixed" ? (
-                <div className="pt-3 border-t border-dashed border-[#D8CEC3] space-y-1 text-xs tabular-nums">
-                  <div className="flex justify-between text-[#6B4A35]">
-                    <span>Method</span>
-                    <span className="font-semibold text-[#2B2119]">
-                      Mixed Split
-                    </span>
-                  </div>
-                  <div className="flex justify-between text-[#6B4A35]">
-                    <span>Cash portion</span>
-                    <span className="font-semibold text-[#2B2119]">
-                      {cashPartForReceipt.toLocaleString()}៛
-                    </span>
-                  </div>
-                  <div className="flex justify-between font-semibold text-[#005E7C]">
-                    <span>QR remaining</span>
-                    <span>
-                      {qrRemainderKhr.toLocaleString()}៛ ({qrRemainderUsd})
-                    </span>
-                  </div>
-                </div>
-              ) : (
-                <div className="pt-3 border-t border-dashed border-[#D8CEC3] flex items-center justify-between text-xs text-[#8B7B6E]">
-                  <span>Status</span>
-                  <span className="font-semibold text-[#6B4A35]">
-                    Awaiting payment
-                  </span>
-                </div>
-              )}
-            </div>
-            <div className="receipt-sawtooth" />
-          </div>
-        </div>
-
-        {/* Right: Direct Actions or Mixed Cash Split */}
+        {/* Right: Direct Actions or Multi-Tender Mixed Split */}
         {view === "actions" ? (
           <div className="p-7 sm:p-9 bg-white flex flex-col justify-between gap-6">
             <div className="space-y-5">
@@ -426,7 +423,7 @@ export default function PaymentModal({
                     <span className="text-sm font-bold text-[#2B2119]">
                       Mixed
                     </span>
-                    <span className="text-xs text-[#8B7B6E]">Cash / QR</span>
+                    <span className="text-xs text-[#8B7B6E]">Split bill</span>
                   </div>
                 </button>
               </div>
@@ -437,7 +434,7 @@ export default function PaymentModal({
               <div className="pt-4 border-t border-[#EFE9E2] flex items-center justify-between gap-3">
                 <button
                   type="button"
-                  onClick={onSubmitStaffOrder}
+                  onClick={() => setView("staff_confirm")}
                   className="h-10 px-4 rounded-lg border border-[#DFD5CA] bg-[#FAF7F3] hover:border-[#6B4A35] hover:bg-[#F2ECE5] text-xs font-semibold text-[#6B4A35] transition cursor-pointer"
                 >
                   Staff (0៛)
@@ -463,7 +460,7 @@ export default function PaymentModal({
 
                 <button
                   type="button"
-                  onClick={onSubmitStaffOrder}
+                  onClick={() => setView("staff_confirm")}
                   className="h-11 px-3.5 rounded-lg border border-[#DFD5CA] bg-[#FAF7F3] hover:border-[#6B4A35] hover:bg-[#F2ECE5] text-sm font-semibold text-[#2B2119] flex items-center justify-between transition active:scale-[0.99] cursor-pointer"
                 >
                   <span>Staff</span>
@@ -474,8 +471,70 @@ export default function PaymentModal({
               </div>
             )}
           </div>
+        ) : view === "staff_confirm" ? (
+          <div className="p-7 sm:p-9 bg-white flex flex-col justify-between gap-6">
+            <div className="space-y-5">
+              <div className="flex items-center justify-between pb-3.5 border-b border-[#EFE9E2]">
+                <div className="flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setView("actions")}
+                    className="w-8 h-8 rounded-lg bg-[#F2ECE5] text-[#2B2119] hover:bg-[#E5DBD0] flex items-center justify-center transition cursor-pointer"
+                    aria-label="Back to payment methods"
+                  >
+                    <FiArrowLeft size={16} />
+                  </button>
+                  <h3 className="text-base font-bold tracking-tight text-[#2B2119]">
+                    Confirm Staff Order
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleClose}
+                  className="w-8 h-8 rounded-lg bg-[#F2ECE5] text-[#2B2119] hover:bg-[#E5DBD0] flex items-center justify-center transition cursor-pointer"
+                  aria-label="Close"
+                >
+                  <RxCross2 size={16} />
+                </button>
+              </div>
+
+              <div className="rounded-lg border border-[#DFD5CA] bg-[#FAF7F3] p-5 space-y-2.5">
+                <div className="text-sm font-semibold text-[#2B2119]">
+                  {isSettle
+                    ? `Convert ${
+                        orderNumber != null
+                          ? `Order #${String(orderNumber).padStart(2, "0")}`
+                          : "this pending order"
+                      } to Staff (0៛)?`
+                    : `Submit ${itemCount} ${itemCount === 1 ? "item" : "items"} as a Staff order (0៛)?`}
+                </div>
+                <p className="text-xs text-[#8B7B6E] leading-relaxed">
+                  {isSettle
+                    ? "The order total will be updated to 0៛ and marked as Staff."
+                    : "This logs the order immediately at 0៛ without assigning an Order #."}
+                </p>
+              </div>
+            </div>
+
+            <div className="pt-4 border-t border-[#EFE9E2] grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setView("actions")}
+                className="h-11 rounded-lg border border-[#DFD5CA] bg-white hover:bg-[#FAF7F3] text-sm font-semibold text-[#6B4A35] transition cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={onSubmitStaffOrder}
+                className="h-11 rounded-lg bg-[#6B4A35] hover:bg-[#583B29] active:scale-[0.99] text-white text-sm font-semibold transition cursor-pointer"
+              >
+                Confirm Staff (0៛)
+              </button>
+            </div>
+          </div>
         ) : (
-          <div className="p-7 sm:p-9 bg-white flex flex-col justify-between gap-5">
+          <div className="p-7 sm:p-9 bg-white flex flex-col justify-between gap-4">
             <div className="space-y-3.5">
               {/* Mixed Header */}
               <div className="flex items-center justify-between pb-3 border-b border-[#EFE9E2]">
@@ -489,7 +548,7 @@ export default function PaymentModal({
                     <FiArrowLeft size={16} />
                   </button>
                   <h3 className="text-base font-bold tracking-tight text-[#2B2119]">
-                    Mixed Payment
+                    Split Bill
                   </h3>
                 </div>
 
@@ -516,82 +575,103 @@ export default function PaymentModal({
                 </div>
               </div>
 
-              {/* Single Clean Cash Input + Remaining Line */}
+              {/* Running Balance + Partial Amount Entry */}
               <div className="rounded-lg border border-[#DFD5CA] bg-[#FAF7F3] p-3.5 space-y-2.5">
+                <div className="flex items-baseline justify-between gap-2 pb-2 border-b border-[#E8E0D7] text-xs tabular-nums">
+                  <span className="text-[#8B7B6E] font-medium">Remaining</span>
+                  <span className="text-sm font-bold text-[#B4532A]">
+                    {splitSummary.remainingKhr.toLocaleString()}៛{" "}
+                    <span className="font-normal text-[#8B7B6E]">
+                      ({remainingUsdLabel})
+                    </span>
+                  </span>
+                </div>
+
                 <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <div className="text-xs font-medium text-[#8B7B6E]">
-                      Cash Received
+                  <div className="min-w-0">
+                    <div className="text-xs text-[#8B7B6E]">
+                      {rawInput === ""
+                        ? "Next payment (leave blank for all remaining)"
+                        : "Partial payment amount"}
                     </div>
                     <div className="flex items-baseline gap-2 mt-0.5 tabular-nums">
-                      <span
-                        className={`text-2xl font-bold leading-tight ${
-                          rawInput === "" ? "text-[#B8AAA0]" : "text-[#2B2119]"
-                        }`}
-                      >
-                        {currency === "KHR"
-                          ? `${(rawInput === "" ? 0 : validValue).toLocaleString()}៛`
-                          : formatUsdAmount(rawInput)}
-                      </span>
-                      {currency === "USD" && rawInput !== "" && (
-                        <span className="text-xs font-medium text-[#6B4A35]">
-                          = {cashKhr.toLocaleString()}៛
+                      {rawInput === "" ? (
+                        <span className="text-xl font-bold text-[#8B7B6E]">
+                          {splitSummary.remainingKhr.toLocaleString()}៛
                         </span>
+                      ) : (
+                        <>
+                          <span
+                            className={`text-2xl font-bold leading-tight ${
+                              entry.exceedsRemaining
+                                ? "text-[#B8413E]"
+                                : "text-[#2B2119]"
+                            }`}
+                          >
+                            {currency === "KHR"
+                              ? `${entry.amountKhr.toLocaleString()}៛`
+                              : formatUsdAmount(rawInput)}
+                          </span>
+                          {currency === "USD" && (
+                            <span className="text-xs font-medium text-[#6B4A35]">
+                              = {entry.amountKhr.toLocaleString()}៛
+                            </span>
+                          )}
+                        </>
                       )}
                     </div>
+                    {entry.exceedsRemaining && (
+                      <div className="text-xs font-medium text-[#B8413E] mt-0.5">
+                        Exceeds remaining balance (
+                        {splitSummary.remainingKhr.toLocaleString()}៛)
+                      </div>
+                    )}
                   </div>
 
                   {rawInput !== "" && (
                     <button
                       type="button"
                       onClick={handleClearInput}
-                      className="px-2.5 py-1 rounded-md border border-[#DFD5CA] bg-white text-xs font-semibold text-[#6B4A35] hover:bg-[#F2ECE5] transition cursor-pointer"
+                      className="px-2.5 py-1 rounded-md border border-[#DFD5CA] bg-white text-xs font-semibold text-[#6B4A35] hover:bg-[#F2ECE5] transition cursor-pointer shrink-0"
                     >
                       Clear
                     </button>
                   )}
                 </div>
-
-                <div className="pt-2 border-t border-[#E8E0D7] flex items-center justify-between text-xs tabular-nums">
-                  <span className="text-[#8B7B6E]">Remaining for QR</span>
-                  {coversOrExceedsTotal ? (
-                    <span className="font-semibold text-[#B4532A]">
-                      Full amount covered — use Cash
-                    </span>
-                  ) : (
-                    <span className="font-bold text-[#2B2119]">
-                      {qrRemainderKhr.toLocaleString()}៛{" "}
-                      <span className="font-normal text-[#8B7B6E]">
-                        ({qrRemainderUsd})
-                      </span>
-                    </span>
-                  )}
-                </div>
               </div>
 
-              {/* Quick Cash Presets */}
+              {/* Quick Amount Presets */}
               <div className="grid grid-cols-4 gap-2">
                 {currency === "KHR"
-                  ? MIXED_KHR_PRESETS.map((amount) => (
-                      <button
-                        key={amount}
-                        type="button"
-                        onClick={() => setRawInput(String(amount))}
-                        className="h-9 rounded-lg border border-[#DFD5CA] bg-white hover:border-[#6B4A35] hover:bg-[#FAF7F3] active:scale-95 text-xs font-semibold text-[#2B2119] tabular-nums transition cursor-pointer"
-                      >
-                        {amount.toLocaleString()}៛
-                      </button>
-                    ))
-                  : MIXED_USD_PRESETS.map((amount) => (
-                      <button
-                        key={amount}
-                        type="button"
-                        onClick={() => setRawInput(String(amount))}
-                        className="h-9 rounded-lg border border-[#DFD5CA] bg-white hover:border-[#6B4A35] hover:bg-[#FAF7F3] active:scale-95 text-xs font-semibold text-[#2B2119] tabular-nums transition cursor-pointer"
-                      >
-                        ${amount}
-                      </button>
-                    ))}
+                  ? MIXED_KHR_PRESETS.map((amount) => {
+                      const tooLarge = amount > splitSummary.remainingKhr;
+                      return (
+                        <button
+                          key={amount}
+                          type="button"
+                          disabled={tooLarge}
+                          onClick={() => setRawInput(String(amount))}
+                          className="h-9 rounded-lg border border-[#DFD5CA] bg-white hover:border-[#6B4A35] hover:bg-[#FAF7F3] disabled:opacity-35 disabled:cursor-not-allowed active:scale-95 text-xs font-semibold text-[#2B2119] tabular-nums transition cursor-pointer"
+                        >
+                          {amount.toLocaleString()}៛
+                        </button>
+                      );
+                    })
+                  : MIXED_USD_PRESETS.map((amount) => {
+                      const tooLarge =
+                        amount * USD_TO_KHR > splitSummary.remainingKhr;
+                      return (
+                        <button
+                          key={amount}
+                          type="button"
+                          disabled={tooLarge}
+                          onClick={() => setRawInput(String(amount))}
+                          className="h-9 rounded-lg border border-[#DFD5CA] bg-white hover:border-[#6B4A35] hover:bg-[#FAF7F3] disabled:opacity-35 disabled:cursor-not-allowed active:scale-95 text-xs font-semibold text-[#2B2119] tabular-nums transition cursor-pointer"
+                        >
+                          ${amount}
+                        </button>
+                      );
+                    })}
               </div>
 
               {/* Clean Tactile Keypad */}
@@ -641,27 +721,48 @@ export default function PaymentModal({
               </div>
             </div>
 
-            {/* Clean Bank Confirmation Buttons */}
-            <div className="grid grid-cols-2 gap-2.5 pt-2 border-t border-[#EFE9E2]">
+            {/* 3 Tender Buttons: Cash | ABA | ACLEDA */}
+            <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#EFE9E2]">
               <button
                 type="button"
-                disabled={!isValidSplit}
-                onClick={() => handleConfirmMixed("aba")}
-                className="h-11 rounded-lg bg-[#005E7C] hover:bg-[#004C65] disabled:opacity-35 disabled:cursor-not-allowed active:scale-[0.99] text-white font-semibold text-sm tabular-nums transition cursor-pointer"
+                disabled={!entry.isValid}
+                onClick={() => handleApplySplitTender("cash")}
+                className="h-12 rounded-lg bg-[#6B4A35] hover:bg-[#583B29] disabled:opacity-35 disabled:cursor-not-allowed active:scale-[0.99] text-white flex flex-col items-center justify-center leading-tight transition cursor-pointer"
               >
-                {isValidSplit
-                  ? `ABA (${qrRemainderKhr.toLocaleString()}៛)`
-                  : "ABA"}
+                <span className="text-xs font-bold">Cash</span>
+                {buttonAmountLabel && (
+                  <span className="text-[11px] opacity-85 tabular-nums mt-0.5">
+                    {buttonAmountLabel}
+                  </span>
+                )}
               </button>
+
               <button
                 type="button"
-                disabled={!isValidSplit}
-                onClick={() => handleConfirmMixed("acleda")}
-                className="h-11 rounded-lg bg-[#193B68] hover:bg-[#132E52] disabled:opacity-35 disabled:cursor-not-allowed active:scale-[0.99] text-white font-semibold text-sm tabular-nums transition cursor-pointer"
+                disabled={!entry.isValid}
+                onClick={() => handleApplySplitTender("aba")}
+                className="h-12 rounded-lg bg-[#005E7C] hover:bg-[#004C65] disabled:opacity-35 disabled:cursor-not-allowed active:scale-[0.99] text-white flex flex-col items-center justify-center leading-tight transition cursor-pointer"
               >
-                {isValidSplit
-                  ? `ACLEDA (${qrRemainderKhr.toLocaleString()}៛)`
-                  : "ACLEDA"}
+                <span className="text-xs font-bold">ABA</span>
+                {buttonAmountLabel && (
+                  <span className="text-[11px] opacity-85 tabular-nums mt-0.5">
+                    {buttonAmountLabel}
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                disabled={!entry.isValid}
+                onClick={() => handleApplySplitTender("acleda")}
+                className="h-12 rounded-lg bg-[#193B68] hover:bg-[#132E52] disabled:opacity-35 disabled:cursor-not-allowed active:scale-[0.99] text-white flex flex-col items-center justify-center leading-tight transition cursor-pointer"
+              >
+                <span className="text-xs font-bold">ACLEDA</span>
+                {buttonAmountLabel && (
+                  <span className="text-[11px] opacity-85 tabular-nums mt-0.5">
+                    {buttonAmountLabel}
+                  </span>
+                )}
               </button>
             </div>
           </div>

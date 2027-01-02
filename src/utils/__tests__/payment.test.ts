@@ -3,11 +3,15 @@ import {
   applyKeypadDecimal,
   applyKeypadDigit,
   applyKeypadTripleZero,
+  buildMixedPaymentDetails,
   calculateCashPayment,
   calculateMixedPayment,
   formatChangeUsdHint,
+  formatSplitSummary,
   formatUsdAmount,
   getExactUsdString,
+  resolveSplitEntryAmount,
+  summarizeSplitPayments,
   USD_TO_KHR,
 } from "../payment";
 
@@ -130,5 +134,46 @@ describe("payment utilities", () => {
     const zeroCash = calculateMixedPayment("0", "KHR", 33000);
     expect(zeroCash.isValidSplit).toBe(false);
     expect(zeroCash.coversOrExceedsTotal).toBe(false);
+  });
+
+  it("supports multi-tender splits across Cash, ABA, and ACLEDA with empty-input remainder rule", () => {
+    const emptyRes = resolveSplitEntryAmount("", "KHR", 36000);
+    expect(emptyRes.isValid).toBe(true);
+    expect(emptyRes.isFullRemainder).toBe(true);
+    expect(emptyRes.amountKhr).toBe(36000);
+
+    const partialUsd = resolveSplitEntryAmount("2.5", "USD", 36000);
+    expect(partialUsd.isValid).toBe(true);
+    expect(partialUsd.amountKhr).toBe(10000);
+
+    const overRes = resolveSplitEntryAmount("40000", "KHR", 36000);
+    expect(overRes.isValid).toBe(false);
+    expect(overRes.exceedsRemaining).toBe(true);
+
+    const threeWay = [
+      { method: "cash" as const, amount: 10000 },
+      { method: "aba" as const, amount: 12000 },
+      { method: "acleda" as const, amount: 14000 },
+    ];
+    const sum = summarizeSplitPayments(threeWay, 36000);
+    expect(sum.isComplete).toBe(true);
+    expect(sum.remainingKhr).toBe(0);
+    expect(sum.cashTotalKhr + sum.abaTotalKhr + sum.acledaTotalKhr).toBe(36000);
+
+    const details = buildMixedPaymentDetails(threeWay);
+    expect(details.payment_method).toBe("mixed");
+    expect(details.qr_bank).toBeNull();
+    expect(details.cash_received).toBe(10000);
+    expect(details.qr_amount).toBe(26000);
+    expect(details.payments).toEqual(threeWay);
+    expect(formatSplitSummary(threeWay)).toBe(
+      "Cash 10,000៛, ABA 12,000៛, ACLEDA 14,000៛"
+    );
+
+    const singleFallback = buildMixedPaymentDetails([
+      { method: "aba", amount: 12000 },
+    ]);
+    expect(singleFallback.payment_method).toBe("qr");
+    expect(singleFallback.qr_bank).toBe("aba");
   });
 });

@@ -6,10 +6,14 @@ import type { Order } from "../types";
 import { isPendingPaymentOrder } from "../utils/orders";
 import ActiveOrderCard from "./ActiveOrderCard";
 
+export type ActiveOrdersFilterTab = "all" | "active" | "pending" | "done";
+
 interface ActiveOrdersDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   orders: Order[];
+  filter: ActiveOrdersFilterTab;
+  onChangeFilter: (tab: ActiveOrdersFilterTab) => void;
   formatTime: (timestamp: string) => string;
   onToggleComplete: (orderID: string) => void;
   onEditNumber: (order: Order) => void;
@@ -18,12 +22,12 @@ interface ActiveOrdersDrawerProps {
   onClearCompleted?: () => void;
 }
 
-type FilterTab = "all" | "active" | "unpaid" | "done";
-
 export default function ActiveOrdersDrawer({
   isOpen,
   onClose,
   orders = [],
+  filter,
+  onChangeFilter,
   formatTime,
   onToggleComplete,
   onEditNumber,
@@ -31,7 +35,6 @@ export default function ActiveOrdersDrawer({
   onUpdateNote,
   onClearCompleted,
 }: ActiveOrdersDrawerProps) {
-  const [filter, setFilter] = React.useState<FilterTab>("all");
   const [pendingUndoOrder, setPendingUndoOrder] = React.useState<Order | null>(
     null
   );
@@ -67,11 +70,11 @@ export default function ActiveOrdersDrawer({
     [orders, onToggleComplete, scheduleToastClear]
   );
 
-  const { unpaidOrders, activeOrders, paidActiveOrders, doneOrders } =
+  const { unpaidOrders, activeOrders, servedUnpaidOrders, doneOrders } =
     React.useMemo(() => {
       const unpaid: Order[] = [];
       const active: Order[] = [];
-      const paidActive: Order[] = [];
+      const servedUnpaid: Order[] = [];
       const doneWithTime: { order: Order; time: number }[] = [];
 
       for (const o of orders) {
@@ -81,10 +84,9 @@ export default function ActiveOrdersDrawer({
         }
         if (!o.is_completed) {
           active.push(o);
-          if (!pending) {
-            paidActive.push(o);
-          }
-        } else if (!pending) {
+        } else if (pending) {
+          servedUnpaid.push(o);
+        } else {
           const ts = Date.parse(o.completed_at || o.created_at) || 0;
           doneWithTime.push({ order: o, time: ts });
         }
@@ -94,7 +96,7 @@ export default function ActiveOrdersDrawer({
       return {
         unpaidOrders: unpaid,
         activeOrders: active,
-        paidActiveOrders: paidActive,
+        servedUnpaidOrders: servedUnpaid,
         doneOrders: doneWithTime.map((d) => d.order),
       };
     }, [orders]);
@@ -124,18 +126,13 @@ export default function ActiveOrdersDrawer({
           </h3>
 
           <div className="flex items-center gap-3">
-            <div className="inline-flex rounded-xl p-1 bg-[#F2ECE5] text-xs">
+            <div className="inline-flex items-center rounded-xl p-1 bg-[#F2ECE5] text-xs">
               {(
                 [
                   { id: "all", label: `All (${orders.length})`, green: false },
                   {
                     id: "active",
                     label: `Active (${activeOrders.length})`,
-                    green: false,
-                  },
-                  {
-                    id: "unpaid",
-                    label: `Unpaid (${unpaidOrders.length})`,
                     green: false,
                   },
                   {
@@ -150,7 +147,7 @@ export default function ActiveOrdersDrawer({
                   <button
                     key={tab.id}
                     type="button"
-                    onClick={() => setFilter(tab.id)}
+                    onClick={() => onChangeFilter(tab.id)}
                     className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
                       isActive
                         ? `bg-white font-semibold shadow-xs ${
@@ -163,6 +160,35 @@ export default function ActiveOrdersDrawer({
                   </button>
                 );
               })}
+
+              <span
+                className="px-1.5 text-[#C9BDB0] select-none font-light"
+                aria-hidden="true"
+              >
+                |
+              </span>
+
+              <button
+                type="button"
+                onClick={() => onChangeFilter("pending")}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition cursor-pointer ${
+                  filter === "pending"
+                    ? "bg-white font-semibold shadow-xs text-[#2B2119]"
+                    : unpaidOrders.length > 0
+                      ? "text-[#B8413E] font-semibold hover:bg-white/60"
+                      : "text-[#7D6E61] font-medium hover:text-[#2B2119]"
+                }`}
+              >
+                {unpaidOrders.length > 0 && (
+                  <span
+                    className="w-4 h-4 rounded-full bg-[#DC2626] text-white text-[10px] font-extrabold leading-none inline-flex items-center justify-center shrink-0"
+                    aria-label="Has pending orders"
+                  >
+                    !
+                  </span>
+                )}
+                <span>Pending ({unpaidOrders.length})</span>
+              </button>
             </div>
 
             <button
@@ -179,41 +205,14 @@ export default function ActiveOrdersDrawer({
         <div className="flex-1 overflow-y-auto p-5 space-y-5">
           {filter === "all" && (
             <>
-              {unpaidOrders.length > 0 && (
-                <section className="space-y-3">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#B4532A] px-0.5">
-                    Unpaid ({unpaidOrders.length})
-                  </h4>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {unpaidOrders.map((order) => (
-                      <ActiveOrderCard
-                        key={order.order_id}
-                        order={order}
-                        formatTime={formatTime}
-                        onToggleComplete={handleToggleCompleteRequest}
-                        onEditNumber={onEditNumber}
-                        onPayOrder={onPayOrder}
-                        onUpdateNote={onUpdateNote}
-                      />
-                    ))}
-                  </div>
-                </section>
-              )}
-
-              <section
-                className={`space-y-3 ${
-                  unpaidOrders.length > 0
-                    ? "pt-4 border-t border-[#E6DDD3]"
-                    : ""
-                }`}
-              >
+              <section className="space-y-3">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-[#7A6B5D] px-0.5">
-                  In Progress ({paidActiveOrders.length})
+                  In Progress ({activeOrders.length})
                 </h4>
 
-                {paidActiveOrders.length > 0 ? (
+                {activeOrders.length > 0 ? (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {paidActiveOrders.map((order) => (
+                    {activeOrders.map((order) => (
                       <ActiveOrderCard
                         key={order.order_id}
                         order={order}
@@ -231,6 +230,30 @@ export default function ActiveOrdersDrawer({
                   </div>
                 )}
               </section>
+
+              {servedUnpaidOrders.length > 0 && (
+                <section className="space-y-3 pt-4 border-t border-[#E6DDD3]">
+                  <h4 className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#DC2626] px-0.5">
+                    <span className="w-4 h-4 rounded-full bg-[#DC2626] text-white text-[10px] font-extrabold leading-none inline-flex items-center justify-center">
+                      !
+                    </span>
+                    <span>Pending Payment ({servedUnpaidOrders.length})</span>
+                  </h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {servedUnpaidOrders.map((order) => (
+                      <ActiveOrderCard
+                        key={order.order_id}
+                        order={order}
+                        formatTime={formatTime}
+                        onToggleComplete={handleToggleCompleteRequest}
+                        onEditNumber={onEditNumber}
+                        onPayOrder={onPayOrder}
+                        onUpdateNote={onUpdateNote}
+                      />
+                    ))}
+                  </div>
+                </section>
+              )}
 
               {doneOrders.length > 0 && (
                 <section className="space-y-3 pt-4 border-t border-[#E6DDD3]">
@@ -287,7 +310,7 @@ export default function ActiveOrdersDrawer({
               </div>
             ))}
 
-          {filter === "unpaid" &&
+          {filter === "pending" &&
             (unpaidOrders.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {unpaidOrders.map((order) => (
@@ -304,7 +327,7 @@ export default function ActiveOrdersDrawer({
               </div>
             ) : (
               <div className="py-16 text-center text-xs text-[#8B7B6E]">
-                No unpaid orders!
+                No pending orders!
               </div>
             ))}
 

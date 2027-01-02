@@ -1,12 +1,21 @@
 import React from "react";
 import supabase from "../supabaseClient";
-import type { Order, PaymentDetails, PaymentMethod, QrBank } from "../types";
+import type {
+  Order,
+  OrderPaymentLine,
+  PaymentDetails,
+  PaymentMethod,
+  QrBank,
+  SplitTenderMethod,
+} from "../types";
 import {
   applyOrderSettlement,
   getClearableCompletedOrderIds,
   mergeTodayAndPendingOrders,
   normalizeCustomerNote,
+  removeOrderById,
 } from "../utils/orders";
+import { isDemoMode } from "./useAuth";
 
 interface Range {
   startDate: null | Date;
@@ -25,6 +34,10 @@ const ORDER_SELECT_FIELDS = `
   change_given,
   qr_amount,
   customer_note,
+  order_payments(
+    method,
+    amount
+  ),
   order_items(
     name,
     sugar,
@@ -65,6 +78,10 @@ interface RawOrderRow {
   change_given: number | null;
   qr_amount: number | null;
   customer_note: string | null;
+  order_payments: Array<{
+    method: string;
+    amount: number;
+  }> | null;
   order_items: Array<{
     name: string | null;
     sugar: number | null;
@@ -93,6 +110,12 @@ function mapRawOrder(
     change_given: row.change_given != null ? Number(row.change_given) : null,
     qr_amount: row.qr_amount != null ? Number(row.qr_amount) : null,
     customer_note: row.customer_note ?? null,
+    payments: (row.order_payments ?? []).map(
+      (p): OrderPaymentLine => ({
+        method: p.method as SplitTenderMethod,
+        amount: Number(p.amount) || 0,
+      })
+    ),
     order_items: (row.order_items ?? []).map((item) => ({
       name: item.name ?? "",
       sugar: item.sugar,
@@ -351,6 +374,67 @@ function useOrderHistory() {
         console.error("Failed to zero staff order items:", itemsErr);
       }
     }
+
+    const paymentLines = payment.payments ?? [];
+    if (paymentLines.length > 0) {
+      const { error: payErr } = await supabase.from("order_payments").insert(
+        paymentLines.map((line) => ({
+          order_id: orderId,
+          method: line.method,
+          amount: line.amount,
+        }))
+      );
+      if (payErr) {
+        console.error("Failed to insert settled order payments:", payErr);
+      }
+    }
+  }
+
+  async function deleteOrder(
+    orderId: string
+  ): Promise<{ ok: boolean; error?: string }> {
+    if (!isDemoMode) {
+      const { data, error } = await supabase.rpc("delete_order_as_owner", {
+        target_order_id: orderId,
+      });
+
+      if (error) {
+        console.error("Failed to delete order:", error);
+        return {
+          ok: false,
+          error: error.message || "Unable to delete order.",
+        };
+      }
+
+      if (data !== true) {
+        return {
+          ok: false,
+          error: "Order was already removed or could not be found.",
+        };
+      }
+    }
+
+    const completedMap = readCompletedMap();
+    if (completedMap[orderId]) {
+      delete completedMap[orderId];
+      try {
+        localStorage.setItem(
+          "order_completed_at_v1",
+          JSON.stringify(completedMap)
+        );
+      } catch (storageError) {
+        console.error("Failed to prune completion timestamp:", storageError);
+      }
+    }
+
+    setOrderList((prev) => {
+      const next = removeOrderById(prev, orderId);
+      syncCache(next);
+      return next;
+    });
+    setHiddenCompletedIds((prev) => prev.filter((id) => id !== orderId));
+
+    return { ok: true };
   }
 
   function clearCompletedFromQueue() {
@@ -380,6 +464,7 @@ function useOrderHistory() {
     updateOrderNumber,
     updateOrderNote,
     settlePendingOrder,
+    deleteOrder,
     clearCompletedFromQueue,
   };
 }

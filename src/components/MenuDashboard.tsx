@@ -3,7 +3,11 @@ import { useOutletContext } from "react-router-dom";
 import useCategory from "../hooks/useCategory";
 import type { MenuItems, Order, PaymentDetails, PaymentDraft } from "../types";
 import { calculateCartItemCount } from "../utils/cart";
-import ActiveOrdersDrawer from "./ActiveOrdersDrawer";
+import { isPendingPaymentOrder } from "../utils/orders";
+import { formatSplitSummary } from "../utils/payment";
+import ActiveOrdersDrawer, {
+  type ActiveOrdersFilterTab,
+} from "./ActiveOrdersDrawer";
 import Cart from "./Cart";
 import type { OutletContextType } from "./Layout";
 import MenuItem from "./MenuItem";
@@ -21,6 +25,7 @@ const DEFAULT_PAYMENT_DRAFT: PaymentDraft = {
   view: "actions",
   currency: "KHR",
   rawInput: "",
+  splitLines: [],
 };
 
 function MenuDashboard() {
@@ -28,6 +33,8 @@ function MenuDashboard() {
   const [selectedItem, setSelectedItem] = React.useState<MenuItems>();
   const [isOpen, setIsOpen] = React.useState(false);
   const [ordersDrawerOpen, setOrdersDrawerOpen] = React.useState(false);
+  const [ordersDrawerTab, setOrdersDrawerTab] =
+    React.useState<ActiveOrdersFilterTab>("all");
   const [numberPicker, setNumberPicker] = React.useState<NumberPicker>(null);
   const [paymentModalOpen, setPaymentModalOpen] = React.useState(false);
   const [pendingPayment, setPendingPayment] =
@@ -65,6 +72,7 @@ function MenuDashboard() {
   const { category } = useCategory();
 
   const activeOrders = queueOrders.filter((o) => !o.is_completed);
+  const pendingOrders = queueOrders.filter((o) => isPendingPaymentOrder(o));
   const usedNumbers = activeOrders
     .map((o) => o.order_number)
     .filter((n): n is number => n != null);
@@ -140,6 +148,9 @@ function MenuDashboard() {
       return "QR";
     }
     if (pendingPayment.payment_method === "mixed") {
+      if (pendingPayment.payments && pendingPayment.payments.length > 0) {
+        return `Mixed (${formatSplitSummary(pendingPayment.payments)})`;
+      }
       const bank =
         pendingPayment.qr_bank === "aba"
           ? "ABA"
@@ -251,7 +262,15 @@ function MenuDashboard() {
           isLoading={isLoading}
           orderError={orderError}
           activeOrderCount={activeOrders.length}
-          onOpenOrders={() => setOrdersDrawerOpen(true)}
+          pendingOrderCount={pendingOrders.length}
+          onOpenOrders={() => {
+            setOrdersDrawerTab("all");
+            setOrdersDrawerOpen(true);
+          }}
+          onOpenPendingOrders={() => {
+            setOrdersDrawerTab("pending");
+            setOrdersDrawerOpen(true);
+          }}
         />
       </div>
 
@@ -285,6 +304,8 @@ function MenuDashboard() {
         isOpen={ordersDrawerOpen}
         onClose={() => setOrdersDrawerOpen(false)}
         orders={queueOrders}
+        filter={ordersDrawerTab}
+        onChangeFilter={setOrdersDrawerTab}
         formatTime={formatTime}
         onToggleComplete={toggleOrderComplete}
         onEditNumber={handleEditOrderNumber}
@@ -331,6 +352,8 @@ function MenuDashboard() {
         }
         itemCount={cartItemCount}
         total={sum}
+        cart={numberPicker?.mode === "confirm" ? cart : undefined}
+        payment={numberPicker?.mode === "confirm" ? pendingPayment : null}
         paymentSummary={
           numberPicker?.mode === "confirm" ? paymentSummary : undefined
         }

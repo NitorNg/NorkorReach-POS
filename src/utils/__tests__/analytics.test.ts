@@ -307,4 +307,49 @@ describe("computeOwnerAnalytics invariants", () => {
       summary.payments.cashNetRevenue
     );
   });
+
+  it("reconciles 3-way multi-tender order_payments (Cash + ABA + ACLEDA) to the exact Riel", () => {
+    const threeWayOrder: AnalyticsOrderRecord = {
+      order_id: "o-3way",
+      created_at: "2027-01-02T02:15:00.000Z",
+      total: 36000,
+      is_completed: true,
+      payment_method: "mixed",
+      qr_bank: null,
+      cash_received: 10000,
+      change_given: 0,
+      qr_amount: 26000,
+      order_payments: [
+        { method: "cash", amount: 10000 },
+        { method: "aba", amount: 12000 },
+        { method: "acleda", amount: 14000 },
+      ],
+      order_items: [
+        {
+          product_id: "prod-latte",
+          name: "Iced Latte",
+          price: 12000,
+          quantity: 3,
+          sugar: 50,
+        },
+      ],
+    };
+
+    const summary = computeOwnerAnalytics({
+      window,
+      allOrders: [threeWayOrder],
+      products: PRODUCTS,
+      categories: CATEGORIES,
+    });
+
+    expect(summary.kpis.grossRevenue).toBe(36000);
+    expect(summary.payments.cashNetRevenue).toBe(10000);
+    expect(summary.payments.abaRevenue).toBe(12000);
+    expect(summary.payments.acledaRevenue).toBe(14000);
+    expect(
+      summary.payments.cashNetRevenue +
+        summary.payments.abaRevenue +
+        summary.payments.acledaRevenue
+    ).toBe(summary.kpis.grossRevenue);
+  });
 });

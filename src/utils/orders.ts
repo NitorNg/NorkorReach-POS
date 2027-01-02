@@ -45,6 +45,7 @@ export function applyOrderSettlement(
     cash_received: payment.cash_received ?? null,
     change_given: payment.change_given ?? null,
     qr_amount: payment.qr_amount ?? null,
+    payments: payment.payments ?? [],
     order_items: isStaff
       ? order.order_items.map((item) => ({ ...item, price: 0 }))
       : order.order_items,
@@ -54,4 +55,11 @@ export function applyOrderSettlement(
 export function normalizeCustomerNote(raw: string | null | undefined): string | null {
   const trimmed = (raw ?? "").trim();
   return trimmed.length > 0 ? trimmed : null;
+}
+
+export function removeOrderById(
+  orders: readonly Order[],
+  orderId: string
+): Order[] {
+  return orders.filter((order) => order.order_id !== orderId);
 }

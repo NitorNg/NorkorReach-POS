@@ -32,6 +32,9 @@ function getShortPaymentLabel(order: Order): string | null {
     return "QR";
   }
   if (order.payment_method === "mixed") {
+    if (order.payments && order.payments.length > 0) {
+      return `Mixed (${order.payments.length} splits)`;
+    }
     const bank =
       order.qr_bank === "aba"
         ? "ABA"

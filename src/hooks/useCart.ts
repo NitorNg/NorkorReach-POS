@@ -99,6 +99,22 @@ function useCart() {
         console.error("Failed to insert order items:", itemsError);
       }
 
+      const paymentLines = payment?.payments ?? [];
+      if (paymentLines.length > 0) {
+        const { error: paymentsError } = await supabase
+          .from("order_payments")
+          .insert(
+            paymentLines.map((line) => ({
+              order_id: orderId,
+              method: line.method,
+              amount: line.amount,
+            }))
+          );
+        if (paymentsError) {
+          console.error("Failed to insert order payments:", paymentsError);
+        }
+      }
+
       onOrderCreated?.({
         order_id: orderData.order_id,
         created_at: orderData.created_at,
@@ -119,6 +135,7 @@ function useCart() {
         qr_amount:
           orderData.qr_amount != null ? Number(orderData.qr_amount) : null,
         customer_note: orderData.customer_note ?? null,
+        payments: paymentLines,
         order_items: itemsToInsert,
       });
 

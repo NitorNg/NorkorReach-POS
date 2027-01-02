@@ -3,6 +3,12 @@ import type { SweetenerType } from "./menu";
 export type PaymentMethod = "qr" | "cash" | "mixed" | "staff" | "pending";
 export type QrBank = "aba" | "acleda";
 export type CashCurrency = "KHR" | "USD";
+export type SplitTenderMethod = "cash" | "aba" | "acleda";
+
+export interface OrderPaymentLine {
+  method: SplitTenderMethod;
+  amount: number;
+}
 
 export interface PaymentDetails {
   payment_method: PaymentMethod;
@@ -10,12 +16,14 @@ export interface PaymentDetails {
   cash_received: number | null;
   change_given: number | null;
   qr_amount?: number | null;
+  payments?: OrderPaymentLine[];
 }
 
 export interface PaymentDraft {
   view: "actions" | "mixed";
   currency: CashCurrency;
   rawInput: string;
+  splitLines: OrderPaymentLine[];
 }
 
 export interface OrderItem {
@@ -40,5 +48,6 @@ export interface Order {
   change_given?: number | null;
   qr_amount?: number | null;
   customer_note?: string | null;
+  payments?: OrderPaymentLine[];
   order_items: OrderItem[];
 }

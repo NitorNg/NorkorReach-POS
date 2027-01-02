@@ -1,19 +1,23 @@
 import React from "react";
 import Sidebar from "./Sidebar";
+import { FiEdit2, FiTrash2 } from "react-icons/fi";
 import { GiHamburgerMenu } from "react-icons/gi";
 import Datepicker from "react-tailwindcss-datepicker";
 import { HiOutlineRefresh } from "react-icons/hi";
 import { useOutletContext } from "react-router-dom";
 import type { OutletContextType } from "./Layout";
 import type { Order, PaymentDetails, PaymentDraft } from "../types";
+import { useAuth } from "../hooks/useAuth";
 import { parseOrderItemDisplay } from "../utils/orderItemFormat";
 import { isPendingPaymentOrder } from "../utils/orders";
+import { formatSplitSummary } from "../utils/payment";
 import PaymentModal from "./PaymentModal";
 
 const DEFAULT_SETTLE_DRAFT: PaymentDraft = {
   view: "actions",
   currency: "KHR",
   rawInput: "",
+  splitLines: [],
 };
 
 function getPaymentDisplay(order: Order) {
@@ -42,6 +46,17 @@ function getPaymentDisplay(order: Order) {
   }
 
   if (order.payment_method === "mixed") {
+    if (order.payments && order.payments.length > 0) {
+      const summaryText = formatSplitSummary(order.payments);
+      return {
+        label: "Mixed",
+        badgeClass: "bg-[#FBECE5] text-[#B4532A] border border-[#E8C5B4]",
+        detailLeft: summaryText,
+        detailRight: null as string | null,
+        listSubtext: summaryText,
+        title: summaryText,
+      };
+    }
     const bankLabel =
       order.qr_bank === "aba"
         ? "ABA"
@@ -118,9 +133,18 @@ function getPaymentDisplay(order: Order) {
 export default function OrderHistory() {
 
   const {orderState} = useOutletContext<OutletContextType>()
+  const { isOwner } = useAuth();
   const [isOpen, setIsOpen] = React.useState(false);
   const [listShown, setListShown] = React.useState(false);
   const [settlingOrder, setSettlingOrder] = React.useState<Order | null>(null);
+  const [editingNoteOrderId, setEditingNoteOrderId] = React.useState<string | null>(null);
+  const [noteDraft, setNoteDraft] = React.useState("");
+  const [deletingTarget, setDeletingTarget] = React.useState<{
+    order: Order;
+    displayNumber: number;
+  } | null>(null);
+  const [isDeleting, setIsDeleting] = React.useState(false);
+  const [deleteError, setDeleteError] = React.useState<string | null>(null);
   const {
     range,
     setRange,
@@ -129,8 +153,54 @@ export default function OrderHistory() {
     formatTime,
     isRefetch,
     refetch,
+    updateOrderNote,
     settlePendingOrder,
+    deleteOrder,
   } = orderState;
+
+  function handleRequestDelete(order: Order, displayNumber: number) {
+    setDeleteError(null);
+    setDeletingTarget({ order, displayNumber });
+  }
+
+  function handleCancelDelete() {
+    if (isDeleting) return;
+    setDeleteError(null);
+    setDeletingTarget(null);
+  }
+
+  async function handleConfirmDelete() {
+    if (!deletingTarget || isDeleting) return;
+    setIsDeleting(true);
+    setDeleteError(null);
+    try {
+      const result = await deleteOrder(deletingTarget.order.order_id);
+      if (!result.ok) {
+        setDeleteError(result.error ?? "Failed to delete order.");
+        return;
+      }
+      setDeletingTarget(null);
+    } finally {
+      setIsDeleting(false);
+    }
+  }
+
+  function handleStartEditNote(order: Order) {
+    setEditingNoteOrderId(order.order_id);
+    setNoteDraft(order.customer_note ?? "");
+  }
+
+  function handleSaveNote(e: React.FormEvent<HTMLFormElement>, orderId: string) {
+    e.preventDefault();
+    void updateOrderNote(orderId, noteDraft);
+    setEditingNoteOrderId(null);
+    setNoteDraft("");
+  }
+
+  function handleCancelNote() {
+    setEditingNoteOrderId(null);
+    setNoteDraft("");
+  }
 
   async function handleConfirmSettle(details: PaymentDetails) {
     if (!settlingOrder) return;
@@ -179,13 +249,28 @@ export default function OrderHistory() {
                       {formatTime(order.created_at)}
                     </div>
                   </div>
-                  {payment && (
-                    <span
-                      className={`px-2.5 py-0.5 rounded-full text-xs font-semibold shrink-0 mt-0.5 ${payment.badgeClass}`}
-                    >
-                      {payment.label}
-                    </span>
-                  )}
+                  <div className="flex items-center gap-1.5 shrink-0 mt-0.5">
+                    {payment && (
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${payment.badgeClass}`}
+                      >
+                        {payment.label}
+                      </span>
+                    )}
+                    {isOwner && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleRequestDelete(order, arr.length - index)
+                        }
+                        title="Delete order"
+                        aria-label={`Delete Order #${arr.length - index}`}
+                        className="w-7 h-7 rounded-md text-[#9A8C80] hover:text-[#B8413E] hover:bg-[#FCF4F4] flex items-center justify-center transition cursor-pointer"
+                      >
+                        <FiTrash2 size={14} />
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 {/* Second Part */}
@@ -218,13 +303,84 @@ export default function OrderHistory() {
                   })}
                 </div>
 
-                {/* Total / Bottom */}
-                {order.customer_note && (
+                {/* Note Row (Below Items, Above Total) */}
+                {isPendingPaymentOrder(order) ? (
+                  <div className="mt-2.5 pt-2 border-t border-[#F0E9E1]">
+                    {editingNoteOrderId === order.order_id ? (
+                      <form
+                        onSubmit={(e) => handleSaveNote(e, order.order_id)}
+                        className="flex items-center gap-1.5"
+                      >
+                        <input
+                          type="text"
+                          autoFocus
+                          value={noteDraft}
+                          onChange={(e) => setNoteDraft(e.target.value)}
+                          placeholder="Who hasn't paid yet?"
+                          maxLength={80}
+                          className="flex-1 min-w-0 h-7 px-2 rounded-md border border-[#6B4A35] bg-white text-xs text-[#2B2119] placeholder:text-[#9A8C80] focus:outline-none"
+                        />
+                        <button
+                          type="submit"
+                          className="h-7 px-2.5 rounded-md bg-[#6B4A35] hover:bg-[#583B29] text-white text-[11px] font-semibold transition cursor-pointer"
+                        >
+                          Save
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleCancelNote}
+                          className="h-7 px-2 rounded-md border border-[#E5DDD3] text-[11px] text-[#8B7B6E] hover:text-[#2B2119] transition cursor-pointer"
+                        >
+                          ✕
+                        </button>
+                      </form>
+                    ) : (
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        {order.customer_note ? (
+                          <>
+                            <span
+                              className="text-[#2B2119] font-medium truncate"
+                              title={order.customer_note}
+                            >
+                              <span className="text-[#8B7B6E] font-normal mr-1">
+                                Note:
+                              </span>
+                              {order.customer_note}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleStartEditNote(order)}
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-medium text-[#6B4A35] hover:bg-[#F2ECE5] transition cursor-pointer shrink-0"
+                            >
+                              <FiEdit2 size={10} />
+                              <span>Edit</span>
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <span className="text-[11px] text-[#9A8C80]">
+                              No note
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleStartEditNote(order)}
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-[#E5DDD3] bg-[#FAF7F3] hover:border-[#6B4A35] text-[11px] font-medium text-[#6B4A35] transition cursor-pointer shrink-0"
+                            >
+                              <FiEdit2 size={10} />
+                              <span>Note</span>
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                ) : order.customer_note ? (
                   <div className="mt-2.5 text-xs text-[#6B4A35] bg-[#FAF7F3] border border-[#EFE8DF] rounded-lg px-2.5 py-1.5">
                     <span className="text-[#8B7B6E] mr-1">Note:</span>
                     <span className="font-medium">{order.customer_note}</span>
                   </div>
-                )}
+                ) : null}
+                {/* Total / Bottom */}
                 <div className="flex justify-between items-center mt-4 gap-2">
                   <span>Total</span>
                   <div className="flex items-center gap-3">
@@ -334,6 +490,21 @@ export default function OrderHistory() {
               <div className="w-28 shrink-0 text-right font-bold text-[1.125rem] tabular-nums whitespace-nowrap  ">
                 {order.total.toLocaleString()}៛
               </div>
+              {isOwner && (
+                <div className="w-10 shrink-0 flex justify-end pl-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleRequestDelete(order, arr.length - index)
+                    }
+                    title="Delete order"
+                    aria-label={`Delete Order #${arr.length - index}`}
+                    className="w-7 h-7 rounded-md text-[#9A8C80] hover:text-[#B8413E] hover:bg-[#FCF4F4] flex items-center justify-center transition cursor-pointer"
+                  >
+                    <FiTrash2 size={14} />
+                  </button>
+                </div>
+              )}
             </div>
             );
           })}
@@ -409,6 +580,7 @@ export default function OrderHistory() {
             <span className="flex-1 min-w-0 pr-4">Items</span>
             <span className="w-48 shrink-0">Payment</span>
             <span className="w-28 shrink-0 text-right">Total</span>
+            {isOwner && <span className="w-10 shrink-0" />}
           </div>
 
           <div className="bg-white border-[#E8E0D7] border-t  ">
@@ -436,6 +608,93 @@ export default function OrderHistory() {
           onSubmitStaffOrder={() => void handleSettleAsStaff()}
           onClose={() => setSettlingOrder(null)}
         />
+      )}
+
+      {deletingTarget && (
+        <div
+          onClick={handleCancelDelete}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#2B1F17]/45 backdrop-blur-[2px] p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-[440px] bg-white rounded-xl border border-[#DFD5CA] shadow-2xl overflow-hidden text-[#2B2119]"
+          >
+            <div className="px-6 pt-5 pb-4 border-b border-[#EFE9E2]">
+              <h3 className="text-base font-bold text-[#2B2119]">
+                Delete Order #{deletingTarget.displayNumber}?
+              </h3>
+              <p className="text-xs text-[#8B7B6E] mt-1">
+                {formatTime(deletingTarget.order.created_at)} — This permanently
+                removes the order and updates dashboard totals.
+              </p>
+            </div>
+
+            <div className="px-6 py-4 space-y-3 bg-[#FAF7F3]">
+              <div className="rounded-lg bg-white border border-[#E8E0D7] p-3.5 space-y-2 text-xs">
+                <div className="space-y-1.5 max-h-36 overflow-y-auto">
+                  {deletingTarget.order.order_items.map((item, idx) => {
+                    const { displayName } = parseOrderItemDisplay(item);
+                    return (
+                      <div
+                        key={`${item.name}-${idx}`}
+                        className="flex justify-between gap-2"
+                      >
+                        <span className="text-[#2B2119] font-medium truncate">
+                          <span className="text-[#8B7B6E] mr-1.5 tabular-nums">
+                            {item.quantity}x
+                          </span>
+                          {displayName}
+                        </span>
+                        <span className="tabular-nums text-[#6B4A35] shrink-0">
+                          {(item.price * item.quantity).toLocaleString()}៛
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {deletingTarget.order.customer_note && (
+                  <div className="pt-2 border-t border-[#F0E9E1] text-[#6B4A35]">
+                    <span className="text-[#8B7B6E] mr-1">Note:</span>
+                    {deletingTarget.order.customer_note}
+                  </div>
+                )}
+
+                <div className="pt-2 border-t border-[#E8E0D7] flex items-center justify-between font-semibold text-sm">
+                  <span>Total</span>
+                  <span className="tabular-nums">
+                    {deletingTarget.order.total.toLocaleString()}៛
+                  </span>
+                </div>
+              </div>
+
+              {deleteError && (
+                <div className="rounded-lg bg-[#FCF4F4] border border-[#E5B8B6] px-3 py-2 text-xs text-[#A63A37]">
+                  {deleteError}
+                </div>
+              )}
+            </div>
+
+            <div className="px-6 py-4 bg-white border-t border-[#EFE9E2] flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={handleCancelDelete}
+                className="h-9 px-4 rounded-lg border border-[#DFD5CA] text-xs font-semibold text-[#6B4A35] hover:bg-[#FAF7F3] disabled:opacity-50 transition cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => void handleConfirmDelete()}
+                className="h-9 px-4 rounded-lg bg-[#B8413E] hover:bg-[#993330] disabled:opacity-60 text-white text-xs font-semibold transition cursor-pointer"
+              >
+                {isDeleting ? "Deleting..." : "Delete Order"}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
