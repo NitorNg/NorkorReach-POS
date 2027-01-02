@@ -1,63 +1,66 @@
-import React from 'react'
-import supabase from '../supabaseClient'
+import React from "react";
+import supabase from "../supabaseClient";
+import type { MenuItems } from "../types";
 
-interface MenuItems {
-    id: string;
-    name: string;
-    price: number;
-    quantity: number;
-    category_id: string;
-    url: string | null;
-}
 function useMenuItems() {
+  const [menuList, setMenuList] = React.useState<MenuItems[]>(() => {
+    try {
+      const saved = localStorage.getItem("menu_v1");
+      return saved ? (JSON.parse(saved) as MenuItems[]) : [];
+    } catch (error) {
+      console.error("Failed to read cached menu:", error);
+      return [];
+    }
+  });
+  const [isRefetch, setIsRefetch] = React.useState(false);
 
-    const [menuList, setMenuList] = React.useState<MenuItems[]>(() => {
-        try {
-            const saved = localStorage.getItem("menu_v1")
-            return saved ? JSON.parse(saved) : []
-        } catch (error) {
-            console.error(error)
-            return []
-        }  
-    })
-    const [isRefetch, setIsRefetch] = React.useState(false)
-    
-    console.log(menuList)
-    const getData = React.useCallback(async () => {
-        setIsRefetch(true)
-        try {
-        const {data, error} = await supabase
-          .from('products')
-          .select('*')
-          console.log(error)
-          if (!data) { return }
-          const mapped = data.map(data => ({id: data.id, name: data.name, price: data.price, quantity: 1, category_id:data.category_id, url: data.image_url}))
-          setMenuList(mapped)
-            
-          localStorage.setItem("menu_v1", JSON.stringify(mapped))
-        } catch (error) {
-            console.error(error)
-        } finally {
-            setIsRefetch(false)
-        }} , []
-    )
-    React.useEffect(() => {
-        getData()
-    }, [getData])
+  const getData = React.useCallback(async () => {
+    setIsRefetch(true);
+    try {
+      const { data, error } = await supabase
+        .from("products")
+        .select("*")
+        .eq("active", true);
 
-    React.useEffect(() => {
-        menuList.forEach((item) => {
-            if (!item.url) return;
-            const img = new Image();
-            img.src = item.url;
-        })
-    })
+      if (error || !data) {
+        if (error) console.error("Failed to fetch menu items:", error);
+        return;
+      }
 
-    return {
+      const mapped: MenuItems[] = data.map((row) => ({
+        id: row.id,
+        name: row.name,
+        price: row.price,
+        quantity: 1,
+        category_id: row.category_id,
+        url: row.image_url,
+      }));
+      setMenuList(mapped);
+      localStorage.setItem("menu_v1", JSON.stringify(mapped));
+    } catch (error) {
+      console.error("Unexpected menu fetch error:", error);
+    } finally {
+      setIsRefetch(false);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    void getData();
+  }, [getData]);
+
+  React.useEffect(() => {
+    for (const item of menuList) {
+      if (!item.url) continue;
+      const img = new Image();
+      img.src = item.url;
+    }
+  }, [menuList]);
+
+  return {
     menuList,
     refetch: getData,
-    isRefetch
-    }
+    isRefetch,
+  };
 }
 
-export default useMenuItems
+export default useMenuItems;

@@ -1,6 +1,5 @@
-import React from "react";
 import "./index.css";
-import MenuDashboard from "../Components/MenuDashboard";
+import MenuDashboard from "./components/MenuDashboard";
 
 function OrderDashboard() {
   return (

@@ -1,0 +1,109 @@
+import { describe, expect, it } from "vitest";
+import {
+  applyKeypadDecimal,
+  applyKeypadDigit,
+  applyKeypadTripleZero,
+  calculateCashPayment,
+  formatChangeUsdHint,
+  formatUsdAmount,
+  getExactUsdString,
+  USD_TO_KHR,
+} from "../payment";
+
+describe("payment utilities", () => {
+  it("calculates KHR cash received, change, and shortfall accurately", () => {
+    const exact = calculateCashPayment("12000", "KHR", 12000);
+    expect(exact.isSufficient).toBe(true);
+    expect(exact.changeKhr).toBe(0);
+    expect(exact.shortByKhr).toBe(0);
+
+    const overpaid = calculateCashPayment("20000", "KHR", 12000);
+    expect(overpaid.isSufficient).toBe(true);
+    expect(overpaid.changeKhr).toBe(8000);
+    expect(overpaid.changeUsdHint).toBe("($2)");
+
+    const short = calculateCashPayment("5000", "KHR", 12000);
+    expect(short.isSufficient).toBe(false);
+    expect(short.shortByKhr).toBe(7000);
+    expect(short.changeKhr).toBe(0);
+
+    const empty = calculateCashPayment("", "KHR", 12000);
+    expect(empty.hasInput).toBe(false);
+    expect(empty.isSufficient).toBe(false);
+    expect(empty.shortByKhr).toBe(0);
+  });
+
+  it("converts USD cash at $1 = 4,000៛ and computes mixed USD + Riel hints", () => {
+    const res = calculateCashPayment("5", "USD", 6000);
+    expect(res.cashReceivedKhr).toBe(5 * USD_TO_KHR);
+    expect(res.isSufficient).toBe(true);
+    expect(res.changeKhr).toBe(14000);
+    expect(res.changeUsdHint).toBe("($3 + 2,000៛)");
+  });
+
+  it("allows empty or 0 input on free (0៛) orders", () => {
+    const freeEmpty = calculateCashPayment("", "KHR", 0);
+    expect(freeEmpty.hasInput).toBe(true);
+    expect(freeEmpty.isSufficient).toBe(true);
+    expect(freeEmpty.changeKhr).toBe(0);
+  });
+
+  it("formats USD display strings and exact USD presets cleanly", () => {
+    expect(formatUsdAmount("")).toBe("$0");
+    expect(formatUsdAmount("5")).toBe("$5");
+    expect(formatUsdAmount("2.")).toBe("$2.");
+    expect(formatUsdAmount("2.50")).toBe("$2.50");
+
+    expect(getExactUsdString(0)).toBe("0");
+    expect(getExactUsdString(8000)).toBe("2");
+    expect(getExactUsdString(6000)).toBe("1.5");
+    expect(getExactUsdString(5000)).toBe("1.25");
+    expect(formatChangeUsdHint(3000)).toBeNull();
+  });
+
+  it("enforces keypad input guards in KHR and USD modes", () => {
+    expect(applyKeypadDigit("", "0", "KHR", 8000)).toBe("");
+    expect(applyKeypadDigit("", "0", "KHR", 0)).toBe("0");
+    expect(applyKeypadTripleZero("", "KHR")).toBe("");
+    expect(applyKeypadTripleZero("15", "KHR")).toBe("15000");
+    expect(applyKeypadTripleZero("1234567", "KHR")).toBe("1234567");
+
+    let usd = "";
+    usd = applyKeypadDecimal(usd, "USD");
+    expect(usd).toBe("0.");
+    usd = applyKeypadDigit(usd, "2", "USD", 8000);
+    usd = applyKeypadDigit(usd, "5", "USD", 8000);
+    usd = applyKeypadDigit(usd, "9", "USD", 8000);
+    expect(usd).toBe("0.25");
+  });
+
+  it("upholds accounting conservation invariant across KHR and USD matrices", () => {
+    const totals = [0, 4000, 5000, 6000, 8000, 10000, 18000, 46000];
+    const khrInputs = ["0", "2000", "4000", "10000", "20000", "50000", "100000"];
+    const usdInputs = ["0.5", "1", "2", "2.5", "5", "10", "20", "50"];
+
+    for (const total of totals) {
+      for (const raw of khrInputs) {
+        const r = calculateCashPayment(raw, "KHR", total);
+        if (r.isSufficient) {
+          expect(r.cashReceivedKhr - r.changeKhr).toBe(total);
+          expect(r.shortByKhr).toBe(0);
+        } else {
+          expect(r.cashReceivedKhr + r.shortByKhr).toBe(total);
+          expect(r.changeKhr).toBe(0);
+        }
+      }
+
+      for (const raw of usdInputs) {
+        const r = calculateCashPayment(raw, "USD", total);
+        if (r.isSufficient) {
+          expect(r.cashReceivedKhr - r.changeKhr).toBe(total);
+          expect(r.shortByKhr).toBe(0);
+        } else {
+          expect(r.cashReceivedKhr + r.shortByKhr).toBe(total);
+          expect(r.changeKhr).toBe(0);
+        }
+      }
+    }
+  });
+});

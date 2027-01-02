@@ -1,147 +1,130 @@
-import React from "react"
+import React from "react";
 import supabase from "../supabaseClient";
-import type { Order, PaymentDetails, SweetenerType } from "../types";
+import type {
+  CartItem,
+  Order,
+  PaymentDetails,
+  PaymentMethod,
+  QrBank,
+} from "../types";
+import {
+  addItemToCart,
+  calculateCartTotal,
+  decrementCartLine,
+  incrementCartLine,
+} from "../utils/cart";
 import { formatOrderItemPersistedName } from "../utils/orderItemFormat";
-function useCart () {
+import { useTimeout } from "./useBrowser";
 
-interface CartItem {
-  name: string;
-  id: string;
-  quantity: number;
-  price: number;
-  sugar: number;
-  extraShots?: number;
-  sweetener?: SweetenerType;
-}
+function useCart() {
+  const [cart, setCart] = React.useState<CartItem[]>([]);
+  const [orderSuccess, setOrderSuccess] = React.useState(false);
+  const [isLoading, setIsLoading] = React.useState(false);
+  const [orderError, setOrderError] = React.useState(false);
+  const { schedule: scheduleSuccessReset } = useTimeout();
 
-  
-// STATE HOOKS
-   const [cart, setCart] = React.useState<CartItem[]>([]);
-   const [orderSuccess, setOrderSuccess] = React.useState(false);
-   const [isLoading, setIsLoading ] = React.useState(false);
-   const [orderError, setOrderError] = React.useState(false)
-// USEEFFECT HOOKS
-   React.useEffect(() => {
-    if (orderSuccess) {
-      const timer = setTimeout(() => {setOrderSuccess(orderSuccess => !orderSuccess)}, 3000)
+  const handleClear = React.useCallback(() => {
+    setCart([]);
+  }, []);
 
-      return () => clearTimeout(timer)
-    }
-  }, [orderSuccess])
+  const addQuantity = React.useCallback((item: CartItem) => {
+    setCart((prevCart) => incrementCartLine(prevCart, item));
+  }, []);
 
-//FUNCTION
-  function handleClear () {
-    setCart([])
-  }
+  const removeQuantity = React.useCallback((item: CartItem) => {
+    setCart((prevCart) => decrementCartLine(prevCart, item));
+  }, []);
 
-  function isSameLine (a: CartItem, b: CartItem) {
-    return (
-      a.id === b.id &&
-      a.sugar === b.sugar &&
-      (a.extraShots ?? 0) === (b.extraShots ?? 0) &&
-      (a.sweetener ?? "Regular") === (b.sweetener ?? "Regular")
-    )
-  }
+  const addToCart = React.useCallback((item: CartItem) => {
+    setOrderError(false);
+    setCart((prevCart) => addItemToCart(prevCart, item));
+  }, []);
 
-  function addQuantity (item: CartItem) {
-    setCart((prevCart) => prevCart.map((cartItem) => 
-    isSameLine(cartItem, item) ? {...cartItem, quantity: cartItem.quantity + 1} : cartItem))
-  }
+  const sum = React.useMemo(() => calculateCartTotal(cart), [cart]);
 
-  function removeQuantity (item: CartItem) {
-    setCart((prevCart) => prevCart.map((cartItem) => 
-    isSameLine(cartItem, item) ? {...cartItem, quantity: cartItem.quantity - 1,} : cartItem))
-
-  }
-
-  function addToCart(item: CartItem) {
-    setOrderError(false)
-    if (cart.find((cartItem) => isSameLine(cartItem, item))){
-    setCart((prevCart) => prevCart.map((cartItem) => isSameLine(cartItem, item) ? {...cartItem, quantity: cartItem.quantity + 1} : cartItem  ))
-  } else {     
-    setCart((prevCart) => [...prevCart, item])     
-  }     
-}     
-     
- const sum = cart.reduce((acc, curr) => acc + curr.price * curr.quantity, 0);     
-  console.log("Total Sum:", sum)     
-     
-  const index = cart.findIndex((item) => item.quantity === 0)     
-    console.log(`index: ${index}`)
-    if (index !== -1) {
-      cart.splice(index, 1)
-    }
-
-  async function sendCart (
+  async function sendCart(
     orderNumber: number | null = null,
     onOrderCreated?: (order: Order) => void,
     payment?: PaymentDetails | null
   ) {
-
-    if (cart.length > 0) {
-      setIsLoading(true)
-
-      try {
-      const {data : orderData, error : orderError} = await supabase
-      .from('orders')
-      .insert({
-        total: sum,
-        order_number: orderNumber,
-        is_completed: false,
-        payment_method: payment?.payment_method ?? null,
-        qr_bank: payment?.qr_bank ?? null,
-        cash_received: payment?.cash_received ?? null,
-        change_given: payment?.change_given ?? null,
-      })
-      .select()
-      .single() 
-    
-      if(orderError) {
-        console.log(orderError)
-        return;
-      }
-      
-      const orderId = orderData.order_id 
-      const itemsToInsert = cart.map(items => ({
-        order_id: orderId,
-        product_id: items.id,
-        name: formatOrderItemPersistedName(items.name, items.extraShots, items.sweetener),
-        price: items.price,
-        quantity: items.quantity,
-        sugar: items.sugar,
-      }));
-      
-      const { error: itemsError} = await supabase
-      .from('order_items')
-      .insert(itemsToInsert);
-    
-      if (itemsError) {
-        console.log(itemsError)
-      }
-
-      if (onOrderCreated) {
-        onOrderCreated({
-          ...orderData,
-          order_items: itemsToInsert,
-        });
-      }
-      
-      setOrderSuccess((orderSuccess) => !orderSuccess)
-      setCart([])
-    } catch (error) {
-      console.error(error)
-
-    } finally {
-      setIsLoading(false)
-      
+    if (cart.length === 0) {
+      setOrderError(true);
+      return;
     }
 
-    } else {
-      setOrderError(true)
-    } 
-  
-} 
-  
+    setIsLoading(true);
+    try {
+      const { data: orderData, error: insertOrderError } = await supabase
+        .from("orders")
+        .insert({
+          total: sum,
+          order_number: orderNumber,
+          is_completed: false,
+          payment_method: payment?.payment_method ?? null,
+          qr_bank: payment?.qr_bank ?? null,
+          cash_received: payment?.cash_received ?? null,
+          change_given: payment?.change_given ?? null,
+        })
+        .select()
+        .single();
+
+      if (insertOrderError || !orderData) {
+        console.error("Failed to create order:", insertOrderError);
+        return;
+      }
+
+      const orderId = orderData.order_id;
+      const itemsToInsert = cart.map((item) => ({
+        order_id: orderId,
+        product_id: item.id,
+        name: formatOrderItemPersistedName(
+          item.name,
+          item.extraShots,
+          item.sweetener
+        ),
+        price: item.price,
+        quantity: item.quantity,
+        sugar: item.sugar,
+      }));
+
+      const { error: itemsError } = await supabase
+        .from("order_items")
+        .insert(itemsToInsert);
+
+      if (itemsError) {
+        console.error("Failed to insert order items:", itemsError);
+      }
+
+      onOrderCreated?.({
+        order_id: orderData.order_id,
+        created_at: orderData.created_at,
+        total: orderData.total,
+        order_number: orderData.order_number,
+        is_completed: orderData.is_completed,
+        payment_method:
+          (orderData.payment_method as PaymentMethod | null) ?? null,
+        qr_bank: (orderData.qr_bank as QrBank | null) ?? null,
+        cash_received:
+          orderData.cash_received != null
+            ? Number(orderData.cash_received)
+            : null,
+        change_given:
+          orderData.change_given != null
+            ? Number(orderData.change_given)
+            : null,
+        order_items: itemsToInsert,
+      });
+
+      setOrderSuccess(true);
+      scheduleSuccessReset(() => setOrderSuccess(false), 3000);
+      setCart([]);
+    } catch (error) {
+      console.error("Unexpected checkout error:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
   return {
     cart,
     orderSuccess,
@@ -152,9 +135,8 @@ interface CartItem {
     addQuantity,
     removeQuantity,
     isLoading,
-    orderError
-  }
+    orderError,
+  };
 }
-
 
 export default useCart;

@@ -1,33 +1,26 @@
-import React from 'react'
-import supabase from '../supabaseClient'
+import React from "react";
+import supabase from "../supabaseClient";
+import type { Category } from "../types";
 
-interface Category {
-    id: string;
-    name: string;
-}
 export default function useCategory() {
+  const [category, setCategory] = React.useState<Category[]>([]);
 
-    const [category, setCategory] = React.useState<Category[]>([]);
-    const getCategory = React.useCallback(async () => {
-        try {
-            const {data, error} = await supabase
-            .from('category')
-            .select('*')
+  const getCategory = React.useCallback(async () => {
+    try {
+      const { data, error } = await supabase.from("category").select("*");
+      if (error || !data) {
+        console.error("Failed to get categories:", error);
+        return;
+      }
+      setCategory(data.map((row) => ({ name: row.name, id: row.id })));
+    } catch (error) {
+      console.error("Unexpected category fetch error:", error);
+    }
+  }, []);
 
-            if (!data || error) {
-            console.error('Failed to get category', error)
-            return }
-            setCategory(data.map(data => ({name: data.name, id: data.id})))
+  React.useEffect(() => {
+    void getCategory();
+  }, [getCategory]);
 
-        } catch (error) {
-            console.log(error)
-        }
-    }, [])
-    React.useEffect(() => {
-        getCategory();
-    },[getCategory])
-
-  return {
-    category
-  }
+  return { category };
 }

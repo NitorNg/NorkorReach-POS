@@ -23,3 +23,12 @@ export interface CartItem {
   extraShots?: number;
   sweetener?: SweetenerType;
 }
+
+export interface ProductAdminRow {
+  id: string;
+  name: string;
+  price: number;
+  category_id: string;
+  image_url: string | null;
+  active: boolean;
+}
