@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @source "../node_modules/react-tailwindcss-datepicker";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-sans: "Inter", sans-serif;
