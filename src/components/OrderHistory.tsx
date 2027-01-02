@@ -5,8 +5,16 @@ import Datepicker from "react-tailwindcss-datepicker";
 import { HiOutlineRefresh } from "react-icons/hi";
 import { useOutletContext } from "react-router-dom";
 import type { OutletContextType } from "./Layout";
-import type { Order } from "../types";
+import type { Order, PaymentDetails, PaymentDraft } from "../types";
 import { parseOrderItemDisplay } from "../utils/orderItemFormat";
+import { isPendingPaymentOrder } from "../utils/orders";
+import PaymentModal from "./PaymentModal";
+
+const DEFAULT_SETTLE_DRAFT: PaymentDraft = {
+  view: "actions",
+  currency: "KHR",
+  rawInput: "",
+};
 
 function getPaymentDisplay(order: Order) {
   if (!order.payment_method) return null;
@@ -43,7 +51,7 @@ function getPaymentDisplay(order: Order) {
     const cashPart = order.cash_received ?? 0;
     const qrPart = order.qr_amount ?? Math.max(0, order.total - cashPart);
     return {
-      label: `Mixed · ${bankLabel}`,
+      label: `Mixed (${bankLabel})`,
       badgeClass: "bg-[#FBECE5] text-[#B4532A] border border-[#E8C5B4]",
       detailLeft: `Cash ${cashPart.toLocaleString()}៛`,
       detailRight: `${bankLabel} ${qrPart.toLocaleString()}៛`,
@@ -112,6 +120,7 @@ export default function OrderHistory() {
   const {orderState} = useOutletContext<OutletContextType>()
   const [isOpen, setIsOpen] = React.useState(false);
   const [listShown, setListShown] = React.useState(false);
+  const [settlingOrder, setSettlingOrder] = React.useState<Order | null>(null);
   const {
     range,
     setRange,
@@ -120,7 +129,32 @@ export default function OrderHistory() {
     formatTime,
     isRefetch,
     refetch,
+    settlePendingOrder,
   } = orderState;
+
+  async function handleConfirmSettle(details: PaymentDetails) {
+    if (!settlingOrder) return;
+    const id = settlingOrder.order_id;
+    setSettlingOrder(null);
+    await settlePendingOrder(id, details);
+  }
+
+  async function handleSettleAsStaff() {
+    if (!settlingOrder) return;
+    const id = settlingOrder.order_id;
+    setSettlingOrder(null);
+    await settlePendingOrder(id, {
+      payment_method: "staff",
+      qr_bank: null,
+      cash_received: null,
+      change_given: null,
+      qr_amount: null,
+    });
+  }
+
+  const settlingItemCount = settlingOrder
+    ? settlingOrder.order_items.reduce((acc, it) => acc + it.quantity, 0)
+    : 0;
   /*
   OrderDisplay Cards
   */
@@ -185,11 +219,28 @@ export default function OrderHistory() {
                 </div>
 
                 {/* Total / Bottom */}
-                <div className="flex justify-between items-baseline mt-4">
+                {order.customer_note && (
+                  <div className="mt-2.5 text-xs text-[#6B4A35] bg-[#FAF7F3] border border-[#EFE8DF] rounded-lg px-2.5 py-1.5">
+                    <span className="text-[#8B7B6E] mr-1">Note:</span>
+                    <span className="font-medium">{order.customer_note}</span>
+                  </div>
+                )}
+                <div className="flex justify-between items-center mt-4 gap-2">
                   <span>Total</span>
-                  <span className="font-semibold text-xl text-[#2B2119] tabular-nums">
-                    {order.total.toLocaleString()}៛
-                  </span>
+                  <div className="flex items-center gap-3">
+                    <span className="font-semibold text-xl text-[#2B2119] tabular-nums">
+                      {order.total.toLocaleString()}៛
+                    </span>
+                    {isPendingPaymentOrder(order) && (
+                      <button
+                        type="button"
+                        onClick={() => setSettlingOrder(order)}
+                        className="h-8 px-3.5 rounded-lg bg-[#6B4A35] hover:bg-[#583B29] text-white text-xs font-semibold transition cursor-pointer"
+                      >
+                        Pay
+                      </button>
+                    )}
+                  </div>
                 </div>
                 {payment && (
                   <div className="flex justify-between items-center text-xs text-[#8B7B6E] tabular-nums mt-1">
@@ -251,7 +302,7 @@ export default function OrderHistory() {
               </div>
               {/* Payment */}
               <div
-                className="w-44 shrink-0 flex items-center gap-2 whitespace-nowrap"
+                className="w-48 shrink-0 flex items-center gap-2 whitespace-nowrap"
                 title={payment?.title}
               >
                 {payment ? (
@@ -261,11 +312,19 @@ export default function OrderHistory() {
                     >
                       {payment.label}
                     </span>
-                    {payment.listSubtext && (
+                    {isPendingPaymentOrder(order) ? (
+                      <button
+                        type="button"
+                        onClick={() => setSettlingOrder(order)}
+                        className="px-2.5 py-0.5 rounded-md bg-[#6B4A35] hover:bg-[#583B29] text-white text-xs font-semibold transition cursor-pointer"
+                      >
+                        Pay
+                      </button>
+                    ) : payment.listSubtext ? (
                       <span className="text-xs text-[#8B7B6E] tabular-nums truncate">
                         {payment.listSubtext}
                       </span>
-                    )}
+                    ) : null}
                   </>
                 ) : (
                   <span className="text-xs text-[#B3A598]">—</span>
@@ -348,7 +407,7 @@ export default function OrderHistory() {
             <span className="w-20 shrink-0">Order</span>
             <span className="w-28 mx-10 shrink-0">Time</span>
             <span className="flex-1 min-w-0 pr-4">Items</span>
-            <span className="w-44 shrink-0">Payment</span>
+            <span className="w-48 shrink-0">Payment</span>
             <span className="w-28 shrink-0 text-right">Total</span>
           </div>
 
@@ -362,6 +421,21 @@ export default function OrderHistory() {
           {orderGrid}
           {orderList.length > 0 ? "": <span className="flex justify-center items-center h-100">No Orders</span> }
         </div>
+      )}
+
+      {settlingOrder && (
+        <PaymentModal
+          mode="settle"
+          cart={settlingOrder.order_items}
+          itemCount={settlingItemCount}
+          total={settlingOrder.total}
+          orderNumber={settlingOrder.order_number}
+          customerNote={settlingOrder.customer_note}
+          initialDraft={DEFAULT_SETTLE_DRAFT}
+          onConfirmPayment={(details) => void handleConfirmSettle(details)}
+          onSubmitStaffOrder={() => void handleSettleAsStaff()}
+          onClose={() => setSettlingOrder(null)}
+        />
       )}
     </div>
   );

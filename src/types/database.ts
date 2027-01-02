@@ -112,6 +112,7 @@ export type Database = {
           cash_received: number | null;
           change_given: number | null;
           created_at: string;
+          customer_note: string | null;
           is_completed: boolean;
           order_id: string;
           order_number: number | null;
@@ -125,6 +126,7 @@ export type Database = {
           cash_received?: number | null;
           change_given?: number | null;
           created_at?: string;
+          customer_note?: string | null;
           is_completed?: boolean;
           order_id?: string;
           order_number?: number | null;
@@ -137,6 +139,7 @@ export type Database = {
           cash_received?: number | null;
           change_given?: number | null;
           created_at?: string;
+          customer_note?: string | null;
           is_completed?: boolean;
           order_id?: string;
           order_number?: number | null;

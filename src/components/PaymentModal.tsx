@@ -6,6 +6,7 @@ import { useWindowKeyDown } from "../hooks/useBrowser";
 import type {
   CartItem,
   CashCurrency,
+  OrderItem,
   PaymentDetails,
   PaymentDraft,
   QrBank,
@@ -22,10 +23,15 @@ import {
   USD_TO_KHR,
 } from "../utils/payment";
 
+type ReceiptLineItem = CartItem | OrderItem;
+
 interface PaymentModalProps {
-  cart: CartItem[];
+  mode?: "checkout" | "settle";
+  cart: ReceiptLineItem[];
   itemCount: number;
   total: number;
+  orderNumber?: number | null;
+  customerNote?: string | null;
   initialDraft: PaymentDraft;
   onConfirmPayment: (details: PaymentDetails, savedDraft: PaymentDraft) => void;
   onSubmitStaffOrder: () => void;
@@ -41,14 +47,18 @@ const RECEIPT_TIME_FMT = new Intl.DateTimeFormat("en-US", {
 });
 
 export default function PaymentModal({
+  mode = "checkout",
   cart,
   itemCount,
   total,
+  orderNumber = null,
+  customerNote = null,
   initialDraft,
   onConfirmPayment,
   onSubmitStaffOrder,
   onClose,
 }: PaymentModalProps) {
+  const isSettle = mode === "settle";
   const [view, setView] = React.useState<"actions" | "mixed">(
     () => initialDraft.view
   );
@@ -185,6 +195,13 @@ export default function PaymentModal({
   });
 
   const cashPartForReceipt = Math.min(cashKhr, total);
+  const receiptSubtitle = isSettle
+    ? `${
+        orderNumber != null
+          ? `Order #${String(orderNumber).padStart(2, "0")}`
+          : "Pending Order"
+      }${customerNote ? ` (${customerNote})` : ""}`
+    : openedAt;
 
   return (
     <div
@@ -205,22 +222,24 @@ export default function PaymentModal({
                   alt="NorkorReach Coffee"
                   className="h-12 w-auto mx-auto object-contain mix-blend-multiply"
                 />
-                <div className="text-xs text-[#8B7B6E] tabular-nums">
-                  {openedAt}
+                <div
+                  className={`text-xs tabular-nums ${
+                    isSettle ? "font-semibold text-[#6B4A35]" : "text-[#8B7B6E]"
+                  }`}
+                >
+                  {receiptSubtitle}
                 </div>
               </div>
 
               <div className="space-y-2.5 text-xs max-h-[220px] overflow-y-auto pr-1">
-                {cart.map((item) => {
+                {cart.map((item, idx) => {
                   const { displayName, shotLabel, sweetnessLabel } =
                     parseOrderItemDisplay(item);
                   const mods = [shotLabel, sweetnessLabel]
                     .filter(Boolean)
-                    .join(" · ");
+                    .join(", ");
                   return (
-                    <div
-                      key={`${item.id}-${item.sugar}-${item.sweetener ?? "Regular"}-${item.extraShots ?? 0}`}
-                    >
+                    <div key={`${item.name}-${idx}`}>
                       <div className="flex justify-between gap-2 font-semibold text-[13px]">
                         <span className="min-w-0 break-words">
                           {item.quantity}x {displayName}
@@ -413,32 +432,47 @@ export default function PaymentModal({
               </div>
             </div>
 
-            {/* Secondary Row: Pending Order + Staff */}
-            <div className="pt-4 border-t border-[#EFE9E2] grid grid-cols-2 gap-3.5">
-              <button
-                type="button"
-                onClick={handleSelectPending}
-                className="h-11 px-3.5 rounded-lg border border-[#DFD5CA] bg-[#FAF7F3] hover:border-[#B4532A] hover:bg-[#FDF8F2] text-sm font-semibold text-[#2B2119] flex items-center justify-between transition active:scale-[0.99] cursor-pointer"
-              >
-                <span className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-[#D99B26]" />
+            {/* Secondary Row */}
+            {isSettle ? (
+              <div className="pt-4 border-t border-[#EFE9E2] flex items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={onSubmitStaffOrder}
+                  className="h-10 px-4 rounded-lg border border-[#DFD5CA] bg-[#FAF7F3] hover:border-[#6B4A35] hover:bg-[#F2ECE5] text-xs font-semibold text-[#6B4A35] transition cursor-pointer"
+                >
+                  Staff (0៛)
+                </button>
+                <button
+                  type="button"
+                  onClick={handleClose}
+                  className="h-10 px-4 rounded-lg border border-[#DFD5CA] text-xs font-semibold text-[#8B7B6E] hover:text-[#2B2119] transition cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </div>
+            ) : (
+              <div className="pt-4 border-t border-[#EFE9E2] grid grid-cols-2 gap-3.5">
+                <button
+                  type="button"
+                  onClick={handleSelectPending}
+                  className="h-11 px-3.5 rounded-lg border border-[#DFD5CA] bg-[#FAF7F3] hover:border-[#B4532A] hover:bg-[#FDF8F2] text-sm font-semibold text-[#2B2119] flex items-center justify-between transition active:scale-[0.99] cursor-pointer"
+                >
                   <span>Pending Order</span>
-                </span>
-                <span className="text-[#8B7B6E] text-xs">→</span>
-              </button>
+                  <span className="text-[#8B7B6E] text-xs">→</span>
+                </button>
 
-              <button
-                type="button"
-                onClick={onSubmitStaffOrder}
-                className="h-11 px-3.5 rounded-lg border border-[#DFD5CA] bg-[#FAF7F3] hover:border-[#6B4A35] hover:bg-[#F2ECE5] text-sm font-semibold text-[#2B2119] flex items-center justify-between transition active:scale-[0.99] cursor-pointer"
-              >
-                <span className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-[#6B4A35]" />
+                <button
+                  type="button"
+                  onClick={onSubmitStaffOrder}
+                  className="h-11 px-3.5 rounded-lg border border-[#DFD5CA] bg-[#FAF7F3] hover:border-[#6B4A35] hover:bg-[#F2ECE5] text-sm font-semibold text-[#2B2119] flex items-center justify-between transition active:scale-[0.99] cursor-pointer"
+                >
                   <span>Staff</span>
-                </span>
-                <span className="text-xs text-[#8B7B6E] tabular-nums">0៛</span>
-              </button>
-            </div>
+                  <span className="text-xs text-[#8B7B6E] tabular-nums">
+                    (0៛)
+                  </span>
+                </button>
+              </div>
+            )}
           </div>
         ) : (
           <div className="p-7 sm:p-9 bg-white flex flex-col justify-between gap-5">
@@ -616,7 +650,7 @@ export default function PaymentModal({
                 className="h-11 rounded-lg bg-[#005E7C] hover:bg-[#004C65] disabled:opacity-35 disabled:cursor-not-allowed active:scale-[0.99] text-white font-semibold text-sm tabular-nums transition cursor-pointer"
               >
                 {isValidSplit
-                  ? `ABA · ${qrRemainderKhr.toLocaleString()}៛`
+                  ? `ABA (${qrRemainderKhr.toLocaleString()}៛)`
                   : "ABA"}
               </button>
               <button
@@ -626,7 +660,7 @@ export default function PaymentModal({
                 className="h-11 rounded-lg bg-[#193B68] hover:bg-[#132E52] disabled:opacity-35 disabled:cursor-not-allowed active:scale-[0.99] text-white font-semibold text-sm tabular-nums transition cursor-pointer"
               >
                 {isValidSplit
-                  ? `ACLEDA · ${qrRemainderKhr.toLocaleString()}៛`
+                  ? `ACLEDA (${qrRemainderKhr.toLocaleString()}៛)`
                   : "ACLEDA"}
               </button>
             </div>

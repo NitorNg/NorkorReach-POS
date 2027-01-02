@@ -1,11 +1,37 @@
 import React from "react";
 import supabase from "../supabaseClient";
-import type { Order, PaymentMethod, QrBank } from "../types";
+import type { Order, PaymentDetails, PaymentMethod, QrBank } from "../types";
+import {
+  applyOrderSettlement,
+  getClearableCompletedOrderIds,
+  mergeTodayAndPendingOrders,
+  normalizeCustomerNote,
+} from "../utils/orders";
 
 interface Range {
   startDate: null | Date;
   endDate: null | Date;
 }
+
+const ORDER_SELECT_FIELDS = `
+  order_id,
+  created_at,
+  total,
+  order_number,
+  is_completed,
+  payment_method,
+  qr_bank,
+  cash_received,
+  change_given,
+  qr_amount,
+  customer_note,
+  order_items(
+    name,
+    sugar,
+    quantity,
+    price
+  )
+`;
 
 const TIME_FORMATTER = new Intl.DateTimeFormat("en-US", {
   timeZone: "Asia/Phnom_Penh",
@@ -25,6 +51,55 @@ function readCompletedMap(): Record<string, string> {
   } catch {
     return {};
   }
+}
+
+interface RawOrderRow {
+  order_id: string;
+  created_at: string;
+  total: number;
+  order_number: number | null;
+  is_completed: boolean;
+  payment_method: string | null;
+  qr_bank: string | null;
+  cash_received: number | null;
+  change_given: number | null;
+  qr_amount: number | null;
+  customer_note: string | null;
+  order_items: Array<{
+    name: string | null;
+    sugar: number | null;
+    quantity: number;
+    price: number;
+  }> | null;
+}
+
+function mapRawOrder(
+  row: RawOrderRow,
+  completedMap: Record<string, string>
+): Order {
+  return {
+    order_id: row.order_id,
+    created_at: row.created_at,
+    total: row.total,
+    order_number: row.order_number,
+    is_completed: row.is_completed,
+    completed_at: row.is_completed
+      ? (completedMap[row.order_id] ?? row.created_at)
+      : null,
+    payment_method: (row.payment_method as PaymentMethod | null) ?? null,
+    qr_bank: (row.qr_bank as QrBank | null) ?? null,
+    cash_received:
+      row.cash_received != null ? Number(row.cash_received) : null,
+    change_given: row.change_given != null ? Number(row.change_given) : null,
+    qr_amount: row.qr_amount != null ? Number(row.qr_amount) : null,
+    customer_note: row.customer_note ?? null,
+    order_items: (row.order_items ?? []).map((item) => ({
+      name: item.name ?? "",
+      sugar: item.sugar,
+      quantity: item.quantity,
+      price: item.price,
+    })),
+  };
 }
 
 function useOrderHistory() {
@@ -63,75 +138,57 @@ function useOrderHistory() {
   const fetchOrderItems = React.useCallback(async () => {
     setIsRefetch(true);
 
+    const isDefaultToday = !range.startDate && !range.endDate;
     const start = range.startDate ? new Date(range.startDate) : new Date();
     start.setHours(0, 0, 0, 0);
 
     const end = range.endDate ? new Date(range.endDate) : new Date();
     end.setHours(23, 59, 59, 999);
 
-    const query = supabase
+    const rangeQuery = supabase
       .from("orders")
-      .select(
-        `
-        order_id,
-        created_at,
-        total,
-        order_number,
-        is_completed,
-        payment_method,
-        qr_bank,
-        cash_received,
-        change_given,
-        qr_amount,
-        order_items(
-          name,
-          sugar,
-          quantity,
-          price
-        )
-      `
-      )
+      .select(ORDER_SELECT_FIELDS)
       .order("created_at", { ascending: false })
       .gte("created_at", start.toISOString())
       .lte("created_at", end.toISOString());
 
+    const pendingQuery = isDefaultToday
+      ? supabase
+          .from("orders")
+          .select(ORDER_SELECT_FIELDS)
+          .eq("payment_method", "pending")
+          .order("created_at", { ascending: false })
+      : null;
+
     try {
-      const { data, error } = await query;
-      if (error || !data) {
-        console.error("Failed to fetch orders:", error);
+      const [rangeRes, pendingRes] = await Promise.all([
+        rangeQuery,
+        pendingQuery,
+      ]);
+
+      if (rangeRes.error || !rangeRes.data) {
+        console.error("Failed to fetch orders:", rangeRes.error);
         return;
       }
 
       const completedMap = readCompletedMap();
-      const mappedOrders: Order[] = data.map((row) => ({
-        order_id: row.order_id,
-        created_at: row.created_at,
-        total: row.total,
-        order_number: row.order_number,
-        is_completed: row.is_completed,
-        completed_at: row.is_completed
-          ? (completedMap[row.order_id] ?? row.created_at)
-          : null,
-        payment_method: (row.payment_method as PaymentMethod | null) ?? null,
-        qr_bank: (row.qr_bank as QrBank | null) ?? null,
-        cash_received:
-          row.cash_received != null ? Number(row.cash_received) : null,
-        change_given:
-          row.change_given != null ? Number(row.change_given) : null,
-        qr_amount: row.qr_amount != null ? Number(row.qr_amount) : null,
-        order_items: (row.order_items ?? []).map((item) => ({
-          name: item.name ?? "",
-          sugar: item.sugar,
-          quantity: item.quantity,
-          price: item.price,
-        })),
-      }));
-      setOrderList(mappedOrders);
+      const mappedOrders = rangeRes.data.map((row) =>
+        mapRawOrder(row, completedMap)
+      );
 
-      const isDefaultToday = !range.startDate && !range.endDate;
+      let finalOrders = mappedOrders;
+      if (pendingRes && !pendingRes.error && pendingRes.data) {
+        const mappedPending = pendingRes.data.map((row) =>
+          mapRawOrder(row, completedMap)
+        );
+        finalOrders = mergeTodayAndPendingOrders(mappedOrders, mappedPending);
+      }
+
+      setOrderList(finalOrders);
+
       if (isDefaultToday) {
         try {
-          localStorage.setItem("order_list", JSON.stringify(mappedOrders));
+          localStorage.setItem("order_list", JSON.stringify(finalOrders));
         } catch (storageError) {
           console.error("Failed to cache orders:", storageError);
         }
@@ -235,10 +292,69 @@ function useOrderHistory() {
     }
   }
 
+  async function updateOrderNote(orderId: string, rawNote: string | null) {
+    const normalized = normalizeCustomerNote(rawNote);
+    setOrderList((prev) => {
+      const next = prev.map((o) =>
+        o.order_id === orderId ? { ...o, customer_note: normalized } : o
+      );
+      syncCache(next);
+      return next;
+    });
+
+    const { error } = await supabase
+      .from("orders")
+      .update({ customer_note: normalized })
+      .eq("order_id", orderId);
+
+    if (error) {
+      console.error("Failed to update customer note:", error);
+    }
+  }
+
+  async function settlePendingOrder(orderId: string, payment: PaymentDetails) {
+    const isStaff = payment.payment_method === "staff";
+
+    setOrderList((prev) => {
+      const next = prev.map((o) =>
+        o.order_id === orderId ? applyOrderSettlement(o, payment) : o
+      );
+      syncCache(next);
+      return next;
+    });
+
+    const updatePayload = {
+      payment_method: payment.payment_method,
+      qr_bank: payment.qr_bank ?? null,
+      cash_received: payment.cash_received ?? null,
+      change_given: payment.change_given ?? null,
+      qr_amount: payment.qr_amount ?? null,
+      ...(isStaff ? { total: 0 } : {}),
+    };
+
+    const { error } = await supabase
+      .from("orders")
+      .update(updatePayload)
+      .eq("order_id", orderId);
+
+    if (error) {
+      console.error("Failed to settle pending order:", error);
+      return;
+    }
+
+    if (isStaff) {
+      const { error: itemsErr } = await supabase
+        .from("order_items")
+        .update({ price: 0 })
+        .eq("order_id", orderId);
+      if (itemsErr) {
+        console.error("Failed to zero staff order items:", itemsErr);
+      }
+    }
+  }
+
   function clearCompletedFromQueue() {
-    const doneIds = orderList
-      .filter((o) => o.is_completed)
-      .map((o) => o.order_id);
+    const doneIds = getClearableCompletedOrderIds(orderList);
     setHiddenCompletedIds((prev) => [...new Set([...prev, ...doneIds])]);
   }
 
@@ -262,6 +378,8 @@ function useOrderHistory() {
     prependOrder,
     toggleOrderComplete,
     updateOrderNumber,
+    updateOrderNote,
+    settlePendingOrder,
     clearCompletedFromQueue,
   };
 }

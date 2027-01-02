@@ -35,6 +35,7 @@ function MenuDashboard() {
   const [paymentDraft, setPaymentDraft] = React.useState<PaymentDraft>(
     DEFAULT_PAYMENT_DRAFT
   );
+  const [settlingOrder, setSettlingOrder] = React.useState<Order | null>(null);
 
   const { menuState, cartState, orderState } =
     useOutletContext<OutletContextType>();
@@ -57,6 +58,8 @@ function MenuDashboard() {
     prependOrder,
     toggleOrderComplete,
     updateOrderNumber,
+    updateOrderNote,
+    settlePendingOrder,
     clearCompletedFromQueue,
   } = orderState;
   const { category } = useCategory();
@@ -206,6 +209,34 @@ function MenuDashboard() {
     setNumberPicker({ mode: "edit", order });
   }, []);
 
+  const handleOpenSettleOrder = React.useCallback((order: Order) => {
+    setSettlingOrder(order);
+  }, []);
+
+  async function handleConfirmSettle(details: PaymentDetails) {
+    if (!settlingOrder) return;
+    const id = settlingOrder.order_id;
+    setSettlingOrder(null);
+    await settlePendingOrder(id, details);
+  }
+
+  async function handleSettleAsStaff() {
+    if (!settlingOrder) return;
+    const id = settlingOrder.order_id;
+    setSettlingOrder(null);
+    await settlePendingOrder(id, {
+      payment_method: "staff",
+      qr_bank: null,
+      cash_received: null,
+      change_given: null,
+      qr_amount: null,
+    });
+  }
+
+  const settlingItemCount = settlingOrder
+    ? settlingOrder.order_items.reduce((sumItems, it) => sumItems + it.quantity, 0)
+    : 0;
+
   return (
     <div className="h-screen overflow-hidden flex flex-row-reverse justify-between bg-[#F8F5F1]">
       <div className="flex w-auto">
@@ -257,6 +288,8 @@ function MenuDashboard() {
         formatTime={formatTime}
         onToggleComplete={toggleOrderComplete}
         onEditNumber={handleEditOrderNumber}
+        onPayOrder={handleOpenSettleOrder}
+        onUpdateNote={(orderId, note) => void updateOrderNote(orderId, note)}
         onClearCompleted={clearCompletedFromQueue}
       />
 
@@ -269,6 +302,21 @@ function MenuDashboard() {
           onConfirmPayment={handleConfirmPayment}
           onSubmitStaffOrder={() => void handleSubmitStaffOrder()}
           onClose={handleClosePaymentModal}
+        />
+      )}
+
+      {settlingOrder && (
+        <PaymentModal
+          mode="settle"
+          cart={settlingOrder.order_items}
+          itemCount={settlingItemCount}
+          total={settlingOrder.total}
+          orderNumber={settlingOrder.order_number}
+          customerNote={settlingOrder.customer_note}
+          initialDraft={DEFAULT_PAYMENT_DRAFT}
+          onConfirmPayment={(details) => void handleConfirmSettle(details)}
+          onSubmitStaffOrder={() => void handleSettleAsStaff()}
+          onClose={() => setSettlingOrder(null)}
         />
       )}
 

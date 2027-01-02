@@ -118,6 +118,7 @@ function useCart() {
             : null,
         qr_amount:
           orderData.qr_amount != null ? Number(orderData.qr_amount) : null,
+        customer_note: orderData.customer_note ?? null,
         order_items: itemsToInsert,
       });
 

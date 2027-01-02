@@ -39,5 +39,6 @@ export interface Order {
   cash_received?: number | null;
   change_given?: number | null;
   qr_amount?: number | null;
+  customer_note?: string | null;
   order_items: OrderItem[];
 }

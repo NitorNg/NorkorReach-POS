@@ -1,13 +1,16 @@
 import React from "react";
-import { FiCheck } from "react-icons/fi";
+import { FiCheck, FiEdit2 } from "react-icons/fi";
 import type { Order } from "../types";
 import { parseOrderItemDisplay } from "../utils/orderItemFormat";
+import { isPendingPaymentOrder } from "../utils/orders";
 
 interface ActiveOrderCardProps {
   order: Order;
   formatTime?: (timestamp: string) => string;
   onToggleComplete: (orderId: string) => void;
   onEditNumber: (order: Order) => void;
+  onPayOrder?: (order: Order) => void;
+  onUpdateNote?: (orderId: string, note: string | null) => void;
 }
 
 function getElapsedLabel(createdAt?: string | null) {
@@ -19,18 +22,63 @@ function getElapsedLabel(createdAt?: string | null) {
   return mins === 0 ? "Just now" : `${mins}m ago`;
 }
 
+function getShortPaymentLabel(order: Order): string | null {
+  if (!order.payment_method || order.payment_method === "pending") return null;
+  if (order.payment_method === "staff") return "Staff";
+  if (order.payment_method === "cash") return "Cash";
+  if (order.payment_method === "qr") {
+    if (order.qr_bank === "aba") return "ABA QR";
+    if (order.qr_bank === "acleda") return "ACLEDA QR";
+    return "QR";
+  }
+  if (order.payment_method === "mixed") {
+    const bank =
+      order.qr_bank === "aba"
+        ? "ABA"
+        : order.qr_bank === "acleda"
+          ? "ACLEDA"
+          : "QR";
+    return `Mixed (${bank})`;
+  }
+  return null;
+}
+
 const ActiveOrderCard = React.memo(function ActiveOrderCard({
   order,
   formatTime,
   onToggleComplete,
   onEditNumber,
-}:ActiveOrderCardProps) {
+  onPayOrder,
+  onUpdateNote,
+}: ActiveOrderCardProps) {
+  const [editingNote, setEditingNote] = React.useState(false);
+  const [noteDraft, setNoteDraft] = React.useState(order.customer_note ?? "");
 
   const numFormatted =
-    order.order_number != null ? String(order.order_number).padStart(2, "0") : null;
+    order.order_number != null
+      ? String(order.order_number).padStart(2, "0")
+      : null;
   const isDone = Boolean(order.is_completed);
+  const isPending = isPendingPaymentOrder(order);
   const elapsed = getElapsedLabel(order.created_at);
   const timeStr = formatTime ? formatTime(order.created_at) : "";
+  const paymentLabel = getShortPaymentLabel(order);
+
+  function handleStartEditNote() {
+    setNoteDraft(order.customer_note ?? "");
+    setEditingNote(true);
+  }
+
+  function handleSaveNote(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    onUpdateNote?.(order.order_id, noteDraft);
+    setEditingNote(false);
+  }
+
+  function handleCancelNote() {
+    setNoteDraft(order.customer_note ?? "");
+    setEditingNote(false);
+  }
 
   return (
     <article
@@ -80,12 +128,11 @@ const ActiveOrderCard = React.memo(function ActiveOrderCard({
               }`}
             >
               {isDone ? (
-                <>Served{timeStr ? ` · ${timeStr}` : ""}</>
+                <>Served{timeStr ? ` (${timeStr})` : ""}</>
               ) : (
                 <>
                   {elapsed}
-                  {elapsed && timeStr ? " · " : ""}
-                  {timeStr}
+                  {timeStr ? ` (${timeStr})` : ""}
                 </>
               )}
             </div>
@@ -111,7 +158,7 @@ const ActiveOrderCard = React.memo(function ActiveOrderCard({
 
       {/* Items */}
       <div
-        className={`px-5 py-4 space-y-3 flex-1 min-h-[126px] ${
+        className={`px-5 py-4 space-y-3 flex-1 min-h-[112px] ${
           isDone ? "opacity-60" : ""
         }`}
       >
@@ -157,15 +204,92 @@ const ActiveOrderCard = React.memo(function ActiveOrderCard({
         })}
       </div>
 
-      {/* Footer: Total & payment status */}
+      {/* Note Row: Below Items, Above Total (Pending orders) */}
+      {isPending && onUpdateNote && (
+        <div
+          className={`px-5 py-2 border-t ${
+            isDone
+              ? "border-[#E7EFE9] bg-white/70"
+              : "border-[#F0E9E1] bg-white"
+          }`}
+        >
+          {editingNote ? (
+            <form
+              onSubmit={handleSaveNote}
+              className="flex items-center gap-1.5"
+            >
+              <input
+                type="text"
+                autoFocus
+                value={noteDraft}
+                onChange={(e) => setNoteDraft(e.target.value)}
+                placeholder="Who hasn't paid yet?"
+                maxLength={80}
+                className="flex-1 min-w-0 h-7 px-2 rounded-md border border-[#6B4A35] bg-white text-xs text-[#2B2119] placeholder:text-[#9A8C80] focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="h-7 px-2.5 rounded-md bg-[#6B4A35] hover:bg-[#583B29] text-white text-[11px] font-semibold transition cursor-pointer"
+              >
+                Save
+              </button>
+              <button
+                type="button"
+                onClick={handleCancelNote}
+                className="h-7 px-2 rounded-md border border-[#E5DDD3] text-[11px] text-[#8B7B6E] hover:text-[#2B2119] transition cursor-pointer"
+              >
+                ✕
+              </button>
+            </form>
+          ) : (
+            <div className="flex items-center justify-between gap-2 text-xs">
+              {order.customer_note ? (
+                <>
+                  <span
+                    className="text-[#2B2119] font-medium truncate"
+                    title={order.customer_note}
+                  >
+                    <span className="text-[#8B7B6E] font-normal mr-1">
+                      Note:
+                    </span>
+                    {order.customer_note}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleStartEditNote}
+                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-medium text-[#6B4A35] hover:bg-[#F2ECE5] transition cursor-pointer shrink-0"
+                  >
+                    <FiEdit2 size={10} />
+                    <span>Edit</span>
+                  </button>
+                </>
+              ) : (
+                <>
+                  <span className="text-[11px] text-[#9A8C80]">No note</span>
+                  <button
+                    type="button"
+                    onClick={handleStartEditNote}
+                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-[#E5DDD3] bg-[#FAF7F3] hover:border-[#6B4A35] text-[11px] font-medium text-[#6B4A35] transition cursor-pointer shrink-0"
+                  >
+                    <FiEdit2 size={10} />
+                    <span>Note</span>
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Footer: Total & Pay / Payment Method */}
       <div
-        className={`px-5 py-3 border-t flex items-center justify-between gap-2 ${
+        className={`px-5 py-3 border-t flex items-center justify-between gap-3 ${
           isDone
             ? "bg-[#F3F8F4] border-[#E7EFE9]"
             : "bg-[#FAF7F3] border-[#F0E9E1]"
         }`}
       >
-        <div className="flex items-center gap-2">
+        <div className="flex items-baseline gap-2 min-w-0">
           <span
             className={`text-sm font-medium ${
               isDone ? "text-[#6B7280]" : "text-[#8B7B6E]"
@@ -173,24 +297,31 @@ const ActiveOrderCard = React.memo(function ActiveOrderCard({
           >
             Total
           </span>
-          {order.payment_method === "pending" && (
-            <span className="px-2 py-0.5 rounded-md bg-[#FBF0D9] border border-[#E6D1A8] text-[#8F6014] text-[11px] font-semibold">
-              Pending
-            </span>
-          )}
-          {order.payment_method === "staff" && (
-            <span className="px-2 py-0.5 rounded-md bg-[#F2ECE5] border border-[#DFD5CA] text-[#6B4A35] text-[11px] font-semibold">
-              Staff
-            </span>
-          )}
+          <span
+            className={`text-lg font-semibold tabular-nums ${
+              isDone ? "text-[#4B5563]" : "text-[#2B2119]"
+            }`}
+          >
+            {(order.total || 0).toLocaleString()}៛
+          </span>
         </div>
-        <span
-          className={`text-lg font-semibold tabular-nums ${
-            isDone ? "text-[#4B5563]" : "text-[#2B2119]"
-          }`}
-        >
-          {(order.total || 0).toLocaleString()}៛
-        </span>
+
+        {isPending && onPayOrder ? (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onPayOrder(order);
+            }}
+            className="h-9 px-4 rounded-xl bg-[#6B4A35] hover:bg-[#583B29] active:scale-95 text-white text-xs font-semibold transition cursor-pointer shrink-0"
+          >
+            Pay
+          </button>
+        ) : paymentLabel ? (
+          <span className="text-xs font-medium text-[#8B7B6E] shrink-0">
+            {paymentLabel}
+          </span>
+        ) : null}
       </div>
     </article>
   );
