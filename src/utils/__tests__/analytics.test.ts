@@ -73,6 +73,7 @@ describe("computeOwnerAnalytics invariants", () => {
       qr_bank: "aba",
       cash_received: null,
       change_given: null,
+      qr_amount: null,
       order_items: [
         {
           product_id: "prod-latte",
@@ -92,6 +93,7 @@ describe("computeOwnerAnalytics invariants", () => {
       qr_bank: null,
       cash_received: 20000,
       change_given: 8000,
+      qr_amount: null,
       order_items: [
         {
           product_id: "prod-matcha",
@@ -111,6 +113,7 @@ describe("computeOwnerAnalytics invariants", () => {
       qr_bank: "acleda",
       cash_received: null,
       change_given: null,
+      qr_amount: null,
       order_items: [
         {
           product_id: "prod-latte",
@@ -220,5 +223,88 @@ describe("computeOwnerAnalytics invariants", () => {
     const csv = buildAnalyticsCsv(summary);
     expect(csv).toContain('"Latte, ""Special"""');
     expect(csv).toContain("Gross Revenue,24000,6.00");
+  });
+
+  it("reconciles mixed Cash + QR payments and excludes pending/staff from settled revenue", () => {
+    const mixedAndSpecial: AnalyticsOrderRecord[] = [
+      {
+        order_id: "o-mixed",
+        created_at: "2027-01-02T02:00:00.000Z",
+        total: 30000,
+        is_completed: true,
+        payment_method: "mixed",
+        qr_bank: "aba",
+        cash_received: 10000,
+        change_given: 0,
+        qr_amount: 20000,
+        order_items: [
+          {
+            product_id: "prod-latte",
+            name: "Iced Latte",
+            price: 10000,
+            quantity: 3,
+            sugar: 50,
+          },
+        ],
+      },
+      {
+        order_id: "o-pending",
+        created_at: "2027-01-02T02:30:00.000Z",
+        total: 12000,
+        is_completed: false,
+        payment_method: "pending",
+        qr_bank: null,
+        cash_received: null,
+        change_given: null,
+        qr_amount: null,
+        order_items: [
+          {
+            product_id: "prod-matcha",
+            name: "Iced Matcha",
+            price: 12000,
+            quantity: 1,
+            sugar: 50,
+          },
+        ],
+      },
+      {
+        order_id: "o-staff",
+        created_at: "2027-01-02T03:00:00.000Z",
+        total: 0,
+        is_completed: true,
+        payment_method: "staff",
+        qr_bank: null,
+        cash_received: null,
+        change_given: null,
+        qr_amount: null,
+        order_items: [
+          {
+            product_id: "prod-latte",
+            name: "Iced Latte",
+            price: 0,
+            quantity: 1,
+            sugar: 50,
+          },
+        ],
+      },
+    ];
+
+    const summary = computeOwnerAnalytics({
+      window,
+      allOrders: mixedAndSpecial,
+      products: PRODUCTS,
+      categories: CATEGORIES,
+    });
+
+    expect(summary.kpis.grossRevenue).toBe(30000);
+    expect(summary.kpis.avgPerOrder).toBe(30000);
+    expect(summary.payments.cashNetRevenue).toBe(10000);
+    expect(summary.payments.abaRevenue).toBe(20000);
+    expect(summary.payments.pendingRevenue).toBe(12000);
+    expect(summary.payments.pendingCount).toBe(1);
+    expect(summary.payments.staffCount).toBe(1);
+    expect(summary.payments.cashTendered - summary.payments.changeReturned).toBe(
+      summary.payments.cashNetRevenue
+    );
   });
 });

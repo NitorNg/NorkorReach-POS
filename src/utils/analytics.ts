@@ -247,16 +247,27 @@ function sumOrderCups(orders: readonly AnalyticsOrderRecord[]): number {
   return cups;
 }
 
+function isSettledPaidOrder(order: AnalyticsOrderRecord): boolean {
+  return order.payment_method !== "pending" && order.payment_method !== "staff";
+}
+
+function getSettledOrderTotal(order: AnalyticsOrderRecord): number {
+  return isSettledPaidOrder(order) ? Number(order.total) || 0 : 0;
+}
+
 function computeKpis(
   currentOrders: readonly AnalyticsOrderRecord[],
   prevOrders: readonly AnalyticsOrderRecord[],
   dayCount: number
 ): DashboardKpis {
-  const grossRevenue = currentOrders.reduce(
+  const paidCurrent = currentOrders.filter(isSettledPaidOrder);
+  const paidPrev = prevOrders.filter(isSettledPaidOrder);
+
+  const grossRevenue = paidCurrent.reduce(
     (sum, order) => sum + (Number(order.total) || 0),
     0
   );
-  const prevGrossRevenue = prevOrders.reduce(
+  const prevGrossRevenue = paidPrev.reduce(
     (sum, order) => sum + (Number(order.total) || 0),
     0
   );
@@ -268,9 +279,10 @@ function computeKpis(
   const cupsSold = sumOrderCups(currentOrders);
   const prevCupsSold = sumOrderCups(prevOrders);
 
-  const avgPerOrder = orderCount > 0 ? grossRevenue / orderCount : 0;
+  const avgPerOrder =
+    paidCurrent.length > 0 ? grossRevenue / paidCurrent.length : 0;
   const prevAvgPerOrder =
-    prevOrderCount > 0 ? prevGrossRevenue / prevOrderCount : 0;
+    paidPrev.length > 0 ? prevGrossRevenue / paidPrev.length : 0;
 
   return {
     grossRevenue,
@@ -308,7 +320,7 @@ function computeTrend(
       minHour = Math.min(minHour, hour);
       maxHour = Math.max(maxHour, hour);
       const entry = currByHour.get(hour) ?? { revenue: 0, orders: 0 };
-      entry.revenue += Number(order.total) || 0;
+      entry.revenue += getSettledOrderTotal(order);
       entry.orders += 1;
       currByHour.set(hour, entry);
     }
@@ -318,7 +330,7 @@ function computeTrend(
       minHour = Math.min(minHour, hour);
       maxHour = Math.max(maxHour, hour);
       const entry = prevByHour.get(hour) ?? { revenue: 0, orders: 0 };
-      entry.revenue += Number(order.total) || 0;
+      entry.revenue += getSettledOrderTotal(order);
       entry.orders += 1;
       prevByHour.set(hour, entry);
     }
@@ -349,7 +361,7 @@ function computeTrend(
   for (const order of currentOrders) {
     const key = toPhnomPenhDateKey(new Date(order.created_at));
     const entry = currByDay.get(key) ?? { revenue: 0, orders: 0 };
-    entry.revenue += Number(order.total) || 0;
+    entry.revenue += getSettledOrderTotal(order);
     entry.orders += 1;
     currByDay.set(key, entry);
   }
@@ -357,7 +369,7 @@ function computeTrend(
   for (const order of prevOrders) {
     const key = toPhnomPenhDateKey(new Date(order.created_at));
     const entry = prevByDay.get(key) ?? { revenue: 0, orders: 0 };
-    entry.revenue += Number(order.total) || 0;
+    entry.revenue += getSettledOrderTotal(order);
     entry.orders += 1;
     prevByDay.set(key, entry);
   }
@@ -401,12 +413,20 @@ function computePayments(
   let cashCount = 0;
   let cashTendered = 0;
   let changeReturned = 0;
+  let pendingRevenue = 0;
+  let pendingCount = 0;
+  let staffCount = 0;
   let unrecordedRevenue = 0;
   let unrecordedCount = 0;
 
   for (const order of currentOrders) {
     const total = Number(order.total) || 0;
-    if (order.payment_method === "qr") {
+    if (order.payment_method === "pending") {
+      pendingRevenue += total;
+      pendingCount += 1;
+    } else if (order.payment_method === "staff") {
+      staffCount += 1;
+    } else if (order.payment_method === "qr") {
       if (order.qr_bank === "aba") {
         abaRevenue += total;
         abaCount += 1;
@@ -416,6 +436,33 @@ function computePayments(
       } else {
         qrOtherRevenue += total;
         qrOtherCount += 1;
+      }
+    } else if (order.payment_method === "mixed") {
+      const cashPart =
+        order.cash_received != null
+          ? Math.min(total, Math.max(0, Number(order.cash_received)))
+          : 0;
+      const qrPart =
+        order.qr_amount != null
+          ? Math.max(0, Number(order.qr_amount))
+          : Math.max(0, total - cashPart);
+
+      if (cashPart > 0) {
+        cashNetRevenue += cashPart;
+        cashTendered += cashPart;
+        cashCount += 1;
+      }
+      if (qrPart > 0) {
+        if (order.qr_bank === "aba") {
+          abaRevenue += qrPart;
+          abaCount += 1;
+        } else if (order.qr_bank === "acleda") {
+          acledaRevenue += qrPart;
+          acledaCount += 1;
+        } else {
+          qrOtherRevenue += qrPart;
+          qrOtherCount += 1;
+        }
       }
     } else if (order.payment_method === "cash") {
       cashNetRevenue += total;
@@ -429,7 +476,6 @@ function computePayments(
         cashTendered += received;
         changeReturned += change;
       } else {
-        // Legacy cash orders without cash_received recorded conserve net cash
         cashTendered += total;
       }
     } else {
@@ -459,6 +505,9 @@ function computePayments(
     cashCount,
     cashTendered,
     changeReturned,
+    pendingRevenue,
+    pendingCount,
+    staffCount,
     unrecordedRevenue,
     unrecordedCount,
     digitalSharePct,

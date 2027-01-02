@@ -1,6 +1,6 @@
 import type { SweetenerType } from "./menu";
 
-export type PaymentMethod = "qr" | "cash";
+export type PaymentMethod = "qr" | "cash" | "mixed" | "staff" | "pending";
 export type QrBank = "aba" | "acleda";
 export type CashCurrency = "KHR" | "USD";
 
@@ -9,14 +9,13 @@ export interface PaymentDetails {
   qr_bank?: QrBank | null;
   cash_received: number | null;
   change_given: number | null;
+  qr_amount?: number | null;
 }
 
 export interface PaymentDraft {
-  view: "select" | "qr" | "cash";
+  view: "actions" | "mixed";
   currency: CashCurrency;
   rawInput: string;
-  lastMethod: PaymentMethod | null;
-  lastQrBank: QrBank | null;
 }
 
 export interface OrderItem {
@@ -39,5 +38,6 @@ export interface Order {
   qr_bank?: QrBank | null;
   cash_received?: number | null;
   change_given?: number | null;
+  qr_amount?: number | null;
   order_items: OrderItem[];
 }

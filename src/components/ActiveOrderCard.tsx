@@ -157,21 +157,33 @@ const ActiveOrderCard = React.memo(function ActiveOrderCard({
         })}
       </div>
 
-      {/* Footer: Total only */}
+      {/* Footer: Total & payment status */}
       <div
-        className={`px-5 py-3 border-t flex items-center justify-between ${
+        className={`px-5 py-3 border-t flex items-center justify-between gap-2 ${
           isDone
             ? "bg-[#F3F8F4] border-[#E7EFE9]"
             : "bg-[#FAF7F3] border-[#F0E9E1]"
         }`}
       >
-        <span
-          className={`text-sm font-medium ${
-            isDone ? "text-[#6B7280]" : "text-[#8B7B6E]"
-          }`}
-        >
-          Total
-        </span>
+        <div className="flex items-center gap-2">
+          <span
+            className={`text-sm font-medium ${
+              isDone ? "text-[#6B7280]" : "text-[#8B7B6E]"
+            }`}
+          >
+            Total
+          </span>
+          {order.payment_method === "pending" && (
+            <span className="px-2 py-0.5 rounded-md bg-[#FBF0D9] border border-[#E6D1A8] text-[#8F6014] text-[11px] font-semibold">
+              Pending
+            </span>
+          )}
+          {order.payment_method === "staff" && (
+            <span className="px-2 py-0.5 rounded-md bg-[#F2ECE5] border border-[#DFD5CA] text-[#6B4A35] text-[11px] font-semibold">
+              Staff
+            </span>
+          )}
+        </div>
         <span
           className={`text-lg font-semibold tabular-nums ${
             isDone ? "text-[#4B5563]" : "text-[#2B2119]"

@@ -48,6 +48,7 @@ export interface AnalyticsOrderRecord {
   qr_bank: QrBank | null;
   cash_received: number | null;
   change_given: number | null;
+  qr_amount: number | null;
   order_items: AnalyticsOrderItemRecord[];
 }
 
@@ -104,6 +105,9 @@ export interface PaymentBreakdown {
   cashCount: number;
   cashTendered: number;
   changeReturned: number;
+  pendingRevenue: number;
+  pendingCount: number;
+  staffCount: number;
   unrecordedRevenue: number;
   unrecordedCount: number;
   digitalSharePct: number;

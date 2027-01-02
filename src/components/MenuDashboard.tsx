@@ -18,11 +18,9 @@ type NumberPicker =
   | { mode: "edit"; order: Order };
 
 const DEFAULT_PAYMENT_DRAFT: PaymentDraft = {
-  view: "select",
+  view: "actions",
   currency: "KHR",
   rawInput: "",
-  lastMethod: null,
-  lastQrBank: null,
 };
 
 function MenuDashboard() {
@@ -98,6 +96,19 @@ function MenuDashboard() {
     setPaymentModalOpen(false);
   }
 
+  async function handleSubmitStaffOrder() {
+    setPaymentModalOpen(false);
+    setPendingPayment(null);
+    setPaymentDraft(DEFAULT_PAYMENT_DRAFT);
+    await sendCart(null, prependOrder, {
+      payment_method: "staff",
+      qr_bank: null,
+      cash_received: null,
+      change_given: null,
+      qr_amount: null,
+    });
+  }
+
   function handleBackToPayment() {
     setNumberPicker(null);
     setPaymentModalOpen(true);
@@ -121,13 +132,30 @@ function MenuDashboard() {
   const paymentSummary = React.useMemo(() => {
     if (!pendingPayment) return undefined;
     if (pendingPayment.payment_method === "qr") {
-      if (pendingPayment.qr_bank === "aba") return "QR (ABA)";
-      if (pendingPayment.qr_bank === "acleda") return "QR (ACLEDA)";
+      if (pendingPayment.qr_bank === "aba") return "ABA QR";
+      if (pendingPayment.qr_bank === "acleda") return "ACLEDA QR";
       return "QR";
+    }
+    if (pendingPayment.payment_method === "mixed") {
+      const bank =
+        pendingPayment.qr_bank === "aba"
+          ? "ABA"
+          : pendingPayment.qr_bank === "acleda"
+            ? "ACLEDA"
+            : "QR";
+      const cashPart = (pendingPayment.cash_received ?? 0).toLocaleString();
+      const qrPart = (pendingPayment.qr_amount ?? 0).toLocaleString();
+      return `Mixed (${cashPart}៛ Cash + ${qrPart}៛ ${bank})`;
+    }
+    if (pendingPayment.payment_method === "pending") {
+      return "Pending Payment";
+    }
+    if (pendingPayment.payment_method === "staff") {
+      return "Staff (0៛)";
     }
     return pendingPayment.change_given && pendingPayment.change_given > 0
       ? `Cash (Change ${pendingPayment.change_given.toLocaleString()}៛)`
-      : "Cash (Exact)";
+      : "Cash";
   }, [pendingPayment]);
 
   const categoryIdByName = React.useMemo(
@@ -234,10 +262,12 @@ function MenuDashboard() {
 
       {paymentModalOpen && (
         <PaymentModal
+          cart={cart}
           itemCount={cartItemCount}
           total={sum}
           initialDraft={paymentDraft}
           onConfirmPayment={handleConfirmPayment}
+          onSubmitStaffOrder={() => void handleSubmitStaffOrder()}
           onClose={handleClosePaymentModal}
         />
       )}

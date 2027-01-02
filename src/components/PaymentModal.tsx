@@ -4,39 +4,52 @@ import { FiArrowLeft, FiDelete } from "react-icons/fi";
 import { RxCross2 } from "react-icons/rx";
 import { useWindowKeyDown } from "../hooks/useBrowser";
 import type {
+  CartItem,
   CashCurrency,
   PaymentDetails,
   PaymentDraft,
   QrBank,
 } from "../types";
+import { parseOrderItemDisplay } from "../utils/orderItemFormat";
 import {
   applyKeypadDecimal,
   applyKeypadDigit,
   applyKeypadTripleZero,
-  calculateCashPayment,
+  calculateMixedPayment,
   formatUsdAmount,
-  getExactUsdString,
-  KHR_PRESETS,
-  USD_PRESETS,
+  MIXED_KHR_PRESETS,
+  MIXED_USD_PRESETS,
   USD_TO_KHR,
 } from "../utils/payment";
 
 interface PaymentModalProps {
+  cart: CartItem[];
   itemCount: number;
   total: number;
   initialDraft: PaymentDraft;
   onConfirmPayment: (details: PaymentDetails, savedDraft: PaymentDraft) => void;
+  onSubmitStaffOrder: () => void;
   onClose: (savedDraft: PaymentDraft) => void;
 }
 
+const RECEIPT_TIME_FMT = new Intl.DateTimeFormat("en-US", {
+  timeZone: "Asia/Phnom_Penh",
+  month: "short",
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+});
+
 export default function PaymentModal({
+  cart,
   itemCount,
   total,
   initialDraft,
   onConfirmPayment,
+  onSubmitStaffOrder,
   onClose,
 }: PaymentModalProps) {
-  const [view, setView] = React.useState<"select" | "qr" | "cash">(
+  const [view, setView] = React.useState<"actions" | "mixed">(
     () => initialDraft.view
   );
   const [currency, setCurrency] = React.useState<CashCurrency>(
@@ -45,17 +58,18 @@ export default function PaymentModal({
   const [rawInput, setRawInput] = React.useState<string>(
     () => initialDraft.rawInput
   );
-  const lastMethod = initialDraft.lastMethod;
-  const lastQrBank = initialDraft.lastQrBank;
+  const [openedAt] = React.useState(() => RECEIPT_TIME_FMT.format(new Date()));
 
   const {
     validValue,
-    cashReceivedKhr,
-    isSufficient,
-    changeKhr,
-    shortByKhr,
-    changeUsdHint,
-  } = calculateCashPayment(rawInput, currency, total);
+    cashKhr,
+    qrRemainderKhr,
+    isValidSplit,
+    coversOrExceedsTotal,
+  } = calculateMixedPayment(rawInput, currency, total);
+
+  const totalUsdLabel = `$${(total / USD_TO_KHR).toFixed(2)}`;
+  const qrRemainderUsd = `$${(qrRemainderKhr / USD_TO_KHR).toFixed(2)}`;
 
   function handleSelectQrBank(bank: QrBank) {
     onConfirmPayment(
@@ -64,44 +78,54 @@ export default function PaymentModal({
         qr_bank: bank,
         cash_received: null,
         change_given: null,
+        qr_amount: null,
       },
-      {
-        view: "qr",
-        currency,
-        rawInput,
-        lastMethod: "qr",
-        lastQrBank: bank,
-      }
+      { view: "actions", currency, rawInput: "" }
     );
   }
 
-  function handleConfirmCash() {
-    if (!isSufficient) return;
+  function handleSelectExactCash() {
     onConfirmPayment(
       {
         payment_method: "cash",
         qr_bank: null,
-        cash_received: cashReceivedKhr,
-        change_given: changeKhr,
+        cash_received: total,
+        change_given: 0,
+        qr_amount: null,
       },
+      { view: "actions", currency, rawInput: "" }
+    );
+  }
+
+  function handleSelectPending() {
+    onConfirmPayment(
       {
-        view: "cash",
-        currency,
-        rawInput,
-        lastMethod: "cash",
-        lastQrBank,
-      }
+        payment_method: "pending",
+        qr_bank: null,
+        cash_received: null,
+        change_given: null,
+        qr_amount: null,
+      },
+      { view: "actions", currency, rawInput: "" }
+    );
+  }
+
+  function handleConfirmMixed(bank: QrBank) {
+    if (!isValidSplit) return;
+    onConfirmPayment(
+      {
+        payment_method: "mixed",
+        qr_bank: bank,
+        cash_received: cashKhr,
+        change_given: 0,
+        qr_amount: qrRemainderKhr,
+      },
+      { view: "mixed", currency, rawInput }
     );
   }
 
   function handleClose() {
-    onClose({
-      view,
-      currency,
-      rawInput,
-      lastMethod,
-      lastQrBank,
-    });
+    onClose({ view, currency, rawInput });
   }
 
   function handleSwitchCurrency(nextCurrency: CashCurrency) {
@@ -130,24 +154,20 @@ export default function PaymentModal({
     setRawInput("");
   }
 
-  function handleExactPreset() {
-    if (currency === "KHR") {
-      setRawInput(String(total));
-    } else {
-      setRawInput(getExactUsdString(total));
-    }
-  }
-
   useWindowKeyDown((e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
 
     if (e.key === "Escape") {
       e.preventDefault();
-      handleClose();
+      if (view === "mixed") {
+        setView("actions");
+      } else {
+        handleClose();
+      }
       return;
     }
 
-    if (view !== "cash") return;
+    if (view !== "mixed") return;
 
     if (/^[0-9]$/.test(e.key)) {
       e.preventDefault();
@@ -161,371 +181,393 @@ export default function PaymentModal({
     } else if (e.key === "Delete" || e.key.toLowerCase() === "c") {
       e.preventDefault();
       handleClearInput();
-    } else if (e.key === "Enter" && isSufficient) {
-      e.preventDefault();
-      handleConfirmCash();
     }
   });
 
-  const totalUsdLabel = `$${(total / USD_TO_KHR).toFixed(2)}`;
-  const itemSummary = `${itemCount} item${itemCount === 1 ? "" : "s"} · ${total.toLocaleString()}៛ (${totalUsdLabel})`;
+  const cashPartForReceipt = Math.min(cashKhr, total);
 
   return (
     <div
       onClick={handleClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#2B1F17]/45 backdrop-blur-[2px] p-6"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#2B1F17]/45 backdrop-blur-[2px] p-4 sm:p-6"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[540px] bg-white rounded-3xl shadow-2xl border border-[#E5DBD0] overflow-hidden"
+        className="w-full max-w-[920px] bg-white rounded-xl shadow-2xl border border-[#DFD5CA] overflow-hidden grid grid-cols-1 md:grid-cols-[360px_1fr]"
       >
-        {view === "select" ? (
-          <>
-            <div className="px-6 pt-5 pb-4 border-b border-[#F0E9E1] flex items-start justify-between gap-3">
-              <div>
-                <h3 className="text-lg font-bold tracking-tight text-[#2B2119]">
-                  Payment Method
-                </h3>
-                <p className="text-xs text-[#8B7B6E] mt-0.5 tabular-nums">
-                  {itemSummary}
-                </p>
+        {/* Left: Thermal Cafe Receipt */}
+        <div className="flex items-center justify-center p-7 sm:p-9 bg-[#EFEAE2] border-b md:border-b-0 md:border-r border-[#E2D9CE]">
+          <div className="w-full max-w-[300px]">
+            <div className="receipt-paper border border-[#E5DDD3] rounded-t-[4px] px-5 py-5 text-[#2B2119] space-y-4">
+              <div className="text-center pb-3 border-b border-dashed border-[#D8CEC3] space-y-1">
+                <img
+                  src="/logo-banner.png"
+                  alt="NorkorReach Coffee"
+                  className="h-12 w-auto mx-auto object-contain mix-blend-multiply"
+                />
+                <div className="text-xs text-[#8B7B6E] tabular-nums">
+                  {openedAt}
+                </div>
               </div>
-              <button
-                type="button"
-                onClick={handleClose}
-                className="w-9 h-9 rounded-xl bg-[#F2ECE5] text-[#2B2119] hover:bg-[#E5DBD0] flex items-center justify-center transition cursor-pointer"
-                aria-label="Close"
-              >
-                <RxCross2 size={18} />
-              </button>
-            </div>
 
-            <div className="p-6 bg-[#FAF7F3] space-y-5">
-              <div className="rounded-2xl bg-white border border-[#E8E0D7] px-5 py-4 flex items-baseline justify-between">
-                <span className="text-sm font-medium text-[#8B7B6E]">
-                  Total Due
-                </span>
-                <div className="text-right tabular-nums">
-                  <div className="text-2xl font-bold text-[#2B2119]">
+              <div className="space-y-2.5 text-xs max-h-[220px] overflow-y-auto pr-1">
+                {cart.map((item) => {
+                  const { displayName, shotLabel, sweetnessLabel } =
+                    parseOrderItemDisplay(item);
+                  const mods = [shotLabel, sweetnessLabel]
+                    .filter(Boolean)
+                    .join(" · ");
+                  return (
+                    <div
+                      key={`${item.id}-${item.sugar}-${item.sweetener ?? "Regular"}-${item.extraShots ?? 0}`}
+                    >
+                      <div className="flex justify-between gap-2 font-semibold text-[13px]">
+                        <span className="min-w-0 break-words">
+                          {item.quantity}x {displayName}
+                        </span>
+                        <span className="tabular-nums shrink-0">
+                          {(item.price * item.quantity).toLocaleString()}៛
+                        </span>
+                      </div>
+                      {mods && (
+                        <div className="pl-2.5 mt-0.5 text-xs text-[#8B7B6E] border-l border-[#E2D8CE] ml-1">
+                          {mods}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="pt-3 border-t border-dashed border-[#D8CEC3] space-y-1">
+                <div className="flex items-baseline justify-between">
+                  <span className="text-xs uppercase tracking-wider font-semibold text-[#8B7B6E]">
+                    Total Due
+                  </span>
+                  <span className="text-xl font-bold tabular-nums text-[#2B2119]">
                     {total.toLocaleString()}៛
-                  </div>
-                  <div className="text-xs text-[#8B7B6E]">{totalUsdLabel}</div>
+                  </span>
+                </div>
+                <div className="flex justify-between text-xs text-[#8B7B6E] tabular-nums">
+                  <span>
+                    {itemCount} {itemCount === 1 ? "item" : "items"}
+                  </span>
+                  <span>{totalUsdLabel} USD</span>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <button
-                  type="button"
-                  onClick={() => setView("qr")}
-                  className={`relative rounded-2xl border p-6 bg-white text-left transition active:scale-[0.98] cursor-pointer flex flex-col items-start gap-4 shadow-xs ${
-                    lastMethod === "qr"
-                      ? "border-[#6B4A35] ring-2 ring-[#6B4A35]/15"
-                      : "border-[#DFD5CA] hover:border-[#6B4A35] hover:bg-[#FCFBF9]"
-                  }`}
-                >
-                  {lastMethod === "qr" && (
-                    <span className="absolute top-3.5 right-3.5 px-2 py-0.5 rounded-full bg-[#F3EBE3] text-[#6B4A35] text-[11px] font-semibold">
-                      Selected
+              {view === "mixed" ? (
+                <div className="pt-3 border-t border-dashed border-[#D8CEC3] space-y-1 text-xs tabular-nums">
+                  <div className="flex justify-between text-[#6B4A35]">
+                    <span>Method</span>
+                    <span className="font-semibold text-[#2B2119]">
+                      Mixed Split
                     </span>
-                  )}
-                  <div className="w-12 h-12 rounded-2xl bg-[#F2ECE5] text-[#6B4A35] flex items-center justify-center">
-                    <BsQrCodeScan size={24} />
                   </div>
-                  <div>
-                    <div className="text-lg font-bold text-[#2B2119]">QR</div>
-                    <div className="text-xs text-[#8B7B6E] mt-0.5">
-                      ABA or ACLEDA
-                    </div>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setView("cash")}
-                  className={`relative rounded-2xl border p-6 bg-white text-left transition active:scale-[0.98] cursor-pointer flex flex-col items-start gap-4 shadow-xs ${
-                    lastMethod === "cash"
-                      ? "border-[#6B4A35] ring-2 ring-[#6B4A35]/15"
-                      : "border-[#DFD5CA] hover:border-[#6B4A35] hover:bg-[#FCFBF9]"
-                  }`}
-                >
-                  {lastMethod === "cash" && (
-                    <span className="absolute top-3.5 right-3.5 px-2 py-0.5 rounded-full bg-[#F3EBE3] text-[#6B4A35] text-[11px] font-semibold">
-                      Selected
+                  <div className="flex justify-between text-[#6B4A35]">
+                    <span>Cash portion</span>
+                    <span className="font-semibold text-[#2B2119]">
+                      {cashPartForReceipt.toLocaleString()}៛
                     </span>
-                  )}
-                  <div className="w-12 h-12 rounded-2xl bg-[#F3EBE3] text-[#B4532A] flex items-center justify-center">
-                    <BsCashCoin size={26} />
                   </div>
-                  <div>
-                    <div className="text-lg font-bold text-[#2B2119]">Cash</div>
-                    <div className="text-xs text-[#8B7B6E] mt-0.5">
-                      Enter tendered amount
-                    </div>
+                  <div className="flex justify-between font-semibold text-[#005E7C]">
+                    <span>QR remaining</span>
+                    <span>
+                      {qrRemainderKhr.toLocaleString()}៛ ({qrRemainderUsd})
+                    </span>
                   </div>
-                </button>
-              </div>
+                </div>
+              ) : (
+                <div className="pt-3 border-t border-dashed border-[#D8CEC3] flex items-center justify-between text-xs text-[#8B7B6E]">
+                  <span>Status</span>
+                  <span className="font-semibold text-[#6B4A35]">
+                    Awaiting payment
+                  </span>
+                </div>
+              )}
             </div>
-          </>
-        ) : view === "qr" ? (
-          <>
-            <div className="px-6 pt-4 pb-3.5 border-b border-[#F0E9E1] flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <button
-                  type="button"
-                  onClick={() => setView("select")}
-                  className="w-9 h-9 rounded-xl bg-[#F2ECE5] text-[#2B2119] hover:bg-[#E5DBD0] flex items-center justify-center transition cursor-pointer shrink-0"
-                  aria-label="Back to payment methods"
-                >
-                  <FiArrowLeft size={18} />
-                </button>
-                <div className="min-w-0">
-                  <h3 className="text-lg font-bold tracking-tight text-[#2B2119]">
-                    Select QR Bank
-                  </h3>
-                  <p className="text-xs text-[#8B7B6E] tabular-nums truncate">
-                    {itemSummary} — tap bank to continue
-                  </p>
-                </div>
-              </div>
+            <div className="receipt-sawtooth" />
+          </div>
+        </div>
 
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setView("cash")}
-                  className="h-9 px-3 rounded-xl border border-[#DFD5CA] text-xs font-semibold text-[#6B4A35] hover:bg-[#F8F5F1] transition cursor-pointer"
-                >
-                  Use Cash
-                </button>
+        {/* Right: Direct Actions or Mixed Cash Split */}
+        {view === "actions" ? (
+          <div className="p-7 sm:p-9 bg-white flex flex-col justify-between gap-6">
+            <div className="space-y-5">
+              <div className="flex items-center justify-between pb-3.5 border-b border-[#EFE9E2]">
+                <h3 className="text-base font-bold tracking-tight text-[#2B2119]">
+                  Select Payment
+                </h3>
                 <button
                   type="button"
                   onClick={handleClose}
-                  className="w-9 h-9 rounded-xl bg-[#F2ECE5] text-[#2B2119] hover:bg-[#E5DBD0] flex items-center justify-center transition cursor-pointer"
+                  className="w-8 h-8 rounded-lg bg-[#F2ECE5] text-[#2B2119] hover:bg-[#E5DBD0] flex items-center justify-center transition cursor-pointer"
                   aria-label="Close"
                 >
-                  <RxCross2 size={18} />
+                  <RxCross2 size={16} />
                 </button>
               </div>
-            </div>
 
-            <div className="p-6 bg-[#FAF7F3] space-y-5">
-              <div className="rounded-2xl bg-white border border-[#E8E0D7] px-5 py-4 flex items-baseline justify-between">
-                <span className="text-sm font-medium text-[#8B7B6E]">
-                  Total Due
-                </span>
-                <div className="text-right tabular-nums">
-                  <div className="text-2xl font-bold text-[#2B2119]">
-                    {total.toLocaleString()}៛
-                  </div>
-                  <div className="text-xs text-[#8B7B6E]">{totalUsdLabel}</div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-2 gap-3.5">
+                {/* ABA */}
                 <button
                   type="button"
                   onClick={() => handleSelectQrBank("aba")}
-                  className={`relative rounded-2xl border p-4 bg-white text-left transition active:scale-[0.98] cursor-pointer flex flex-col gap-3.5 shadow-xs ${
-                    lastMethod === "qr" && lastQrBank === "aba"
-                      ? "border-[#005E7C] ring-2 ring-[#005E7C]/20"
-                      : "border-[#DFD5CA] hover:border-[#005E7C] hover:bg-[#FCFBF9]"
-                  }`}
+                  className="rounded-lg border border-[#DFD5CA] hover:border-[#005E7C] hover:bg-[#F7FBFD] bg-white p-3.5 text-left transition active:scale-[0.98] cursor-pointer flex flex-col gap-2.5"
                 >
-                  {lastMethod === "qr" && lastQrBank === "aba" && (
-                    <span className="absolute top-2.5 right-2.5 z-10 px-2 py-0.5 rounded-full bg-white/95 text-[#005E7C] border border-[#B8DCE7] text-[11px] font-semibold shadow-2xs">
-                      Selected
-                    </span>
-                  )}
                   <img
                     src="/aba-logo.jpg"
                     alt="ABA Bank"
-                    className="aspect-[16/7] w-full rounded-xl object-cover object-center border border-[#005E7C]/15"
+                    className="aspect-[16/7] w-full rounded-md object-cover object-center border border-[#005E7C]/15"
                   />
-                  <div>
-                    <div className="text-base font-bold text-[#2B2119]">
-                      ABA QR
-                    </div>
-                    <div className="text-xs text-[#8B7B6E] mt-0.5">
-                      ABA Bank KHQR
-                    </div>
+                  <div className="px-0.5 text-sm font-bold text-[#2B2119]">
+                    ABA
                   </div>
                 </button>
 
+                {/* ACLEDA */}
                 <button
                   type="button"
                   onClick={() => handleSelectQrBank("acleda")}
-                  className={`relative rounded-2xl border p-4 bg-white text-left transition active:scale-[0.98] cursor-pointer flex flex-col gap-3.5 shadow-xs ${
-                    lastMethod === "qr" && lastQrBank === "acleda"
-                      ? "border-[#193B68] ring-2 ring-[#193B68]/20"
-                      : "border-[#DFD5CA] hover:border-[#193B68] hover:bg-[#FCFBF9]"
-                  }`}
+                  className="rounded-lg border border-[#DFD5CA] hover:border-[#193B68] hover:bg-[#F7F9FD] bg-white p-3.5 text-left transition active:scale-[0.98] cursor-pointer flex flex-col gap-2.5"
                 >
-                  {lastMethod === "qr" && lastQrBank === "acleda" && (
-                    <span className="absolute top-2.5 right-2.5 z-10 px-2 py-0.5 rounded-full bg-white/95 text-[#193B68] border border-[#C2D1E5] text-[11px] font-semibold shadow-2xs">
-                      Selected
-                    </span>
-                  )}
                   <img
                     src="/acleda-logo.jpg"
                     alt="ACLEDA Bank"
-                    className="aspect-[16/7] w-full rounded-xl object-cover object-center border border-[#193B68]/15"
+                    className="aspect-[16/7] w-full rounded-md object-cover object-center border border-[#193B68]/15"
                   />
-                  <div>
-                    <div className="text-base font-bold text-[#2B2119]">
-                      ACLEDA QR
+                  <div className="px-0.5 text-sm font-bold text-[#2B2119]">
+                    ACLEDA
+                  </div>
+                </button>
+
+                {/* Cash (Exact by default, full 16/7 banner matching ABA & ACLEDA) */}
+                <button
+                  type="button"
+                  onClick={handleSelectExactCash}
+                  className="rounded-lg border border-[#DFD5CA] hover:border-[#6B4A35] hover:bg-[#FCFBF9] bg-white p-3.5 text-left transition active:scale-[0.98] cursor-pointer flex flex-col gap-2.5"
+                >
+                  <div className="aspect-[16/7] w-full rounded-md bg-[#F3EBE3] border border-[#E2D4C5] text-[#6B4A35] flex items-center justify-center">
+                    <BsCashCoin size={42} />
+                  </div>
+                  <div className="px-0.5 flex items-baseline justify-between gap-2">
+                    <span className="text-sm font-bold text-[#2B2119]">
+                      Cash
+                    </span>
+                    <span className="text-xs text-[#8B7B6E] tabular-nums">
+                      {total.toLocaleString()}៛
+                    </span>
+                  </div>
+                </button>
+
+                {/* Mixed (Diagonal slash: Cash left half + standard QR right half) */}
+                <button
+                  type="button"
+                  onClick={() => setView("mixed")}
+                  className="rounded-lg border border-[#DFD5CA] hover:border-[#B4532A] hover:bg-[#FDF9F6] bg-white p-3.5 text-left transition active:scale-[0.98] cursor-pointer flex flex-col gap-2.5"
+                >
+                  <div className="aspect-[16/7] w-full rounded-md relative overflow-hidden border border-[#DFD5CA]">
+                    <div
+                      className="absolute inset-0 bg-[#F3EBE3] text-[#6B4A35] flex items-center"
+                      style={{
+                        clipPath: "polygon(0 0, 62% 0, 38% 100%, 0 100%)",
+                      }}
+                    >
+                      <div className="w-1/2 flex items-center justify-center">
+                        <BsCashCoin size={32} />
+                      </div>
                     </div>
-                    <div className="text-xs text-[#8B7B6E] mt-0.5">
-                      ACLEDA Bank KHQR
+                    <div
+                      className="absolute inset-0 bg-[#2B2119] text-white flex items-center justify-end"
+                      style={{
+                        clipPath: "polygon(62% 0, 100% 0, 100% 100%, 38% 100%)",
+                      }}
+                    >
+                      <div className="w-1/2 flex items-center justify-center">
+                        <BsQrCodeScan size={28} />
+                      </div>
                     </div>
+                    <svg
+                      viewBox="0 0 100 100"
+                      preserveAspectRatio="none"
+                      className="absolute inset-0 w-full h-full pointer-events-none"
+                      aria-hidden="true"
+                    >
+                      <line
+                        x1="62"
+                        y1="0"
+                        x2="38"
+                        y2="100"
+                        stroke="#FFFFFF"
+                        strokeWidth="2.5"
+                      />
+                    </svg>
+                  </div>
+                  <div className="px-0.5 flex items-baseline justify-between gap-2">
+                    <span className="text-sm font-bold text-[#2B2119]">
+                      Mixed
+                    </span>
+                    <span className="text-xs text-[#8B7B6E]">Cash / QR</span>
                   </div>
                 </button>
               </div>
             </div>
-          </>
-        ) : (
-          <>
-            <div className="px-6 pt-4 pb-3.5 border-b border-[#F0E9E1] flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <button
-                  type="button"
-                  onClick={() => setView("select")}
-                  className="w-9 h-9 rounded-xl bg-[#F2ECE5] text-[#2B2119] hover:bg-[#E5DBD0] flex items-center justify-center transition cursor-pointer shrink-0"
-                  aria-label="Back to payment methods"
-                >
-                  <FiArrowLeft size={18} />
-                </button>
-                <div className="min-w-0">
-                  <h3 className="text-lg font-bold tracking-tight text-[#2B2119]">
-                    Cash Payment
-                  </h3>
-                  <p className="text-xs text-[#8B7B6E] tabular-nums truncate">
-                    Total due: {total.toLocaleString()}៛ ({totalUsdLabel})
-                  </p>
-                </div>
-              </div>
 
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setView("qr")}
-                  className="h-9 px-3 rounded-xl border border-[#DFD5CA] text-xs font-semibold text-[#6B4A35] hover:bg-[#F8F5F1] transition cursor-pointer"
-                >
-                  Use QR
-                </button>
-                <button
-                  type="button"
-                  onClick={handleClose}
-                  className="w-9 h-9 rounded-xl bg-[#F2ECE5] text-[#2B2119] hover:bg-[#E5DBD0] flex items-center justify-center transition cursor-pointer"
-                  aria-label="Close"
-                >
-                  <RxCross2 size={18} />
-                </button>
-              </div>
+            {/* Secondary Row: Pending Order + Staff */}
+            <div className="pt-4 border-t border-[#EFE9E2] grid grid-cols-2 gap-3.5">
+              <button
+                type="button"
+                onClick={handleSelectPending}
+                className="h-11 px-3.5 rounded-lg border border-[#DFD5CA] bg-[#FAF7F3] hover:border-[#B4532A] hover:bg-[#FDF8F2] text-sm font-semibold text-[#2B2119] flex items-center justify-between transition active:scale-[0.99] cursor-pointer"
+              >
+                <span className="flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-[#D99B26]" />
+                  <span>Pending Order</span>
+                </span>
+                <span className="text-[#8B7B6E] text-xs">→</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onSubmitStaffOrder}
+                className="h-11 px-3.5 rounded-lg border border-[#DFD5CA] bg-[#FAF7F3] hover:border-[#6B4A35] hover:bg-[#F2ECE5] text-sm font-semibold text-[#2B2119] flex items-center justify-between transition active:scale-[0.99] cursor-pointer"
+              >
+                <span className="flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-[#6B4A35]" />
+                  <span>Staff</span>
+                </span>
+                <span className="text-xs text-[#8B7B6E] tabular-nums">0៛</span>
+              </button>
             </div>
+          </div>
+        ) : (
+          <div className="p-7 sm:p-9 bg-white flex flex-col justify-between gap-5">
+            <div className="space-y-3.5">
+              {/* Mixed Header */}
+              <div className="flex items-center justify-between pb-3 border-b border-[#EFE9E2]">
+                <div className="flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setView("actions")}
+                    className="w-8 h-8 rounded-lg bg-[#F2ECE5] text-[#2B2119] hover:bg-[#E5DBD0] flex items-center justify-center transition cursor-pointer"
+                    aria-label="Back to payment methods"
+                  >
+                    <FiArrowLeft size={16} />
+                  </button>
+                  <h3 className="text-base font-bold tracking-tight text-[#2B2119]">
+                    Mixed Payment
+                  </h3>
+                </div>
 
-            <div className="p-5 bg-[#FAF7F3] space-y-3.5">
-              <div className="flex items-center justify-between gap-3">
-                <div className="inline-flex p-1 rounded-xl bg-[#ECE5DC]">
+                <div className="inline-flex rounded-lg border border-[#DFD5CA] bg-[#FAF7F3] p-0.5 text-xs">
                   {(
                     [
                       { id: "KHR", label: "៛ Riel" },
                       { id: "USD", label: "$ USD" },
                     ] as const
-                  ).map((opt) => {
-                    const active = currency === opt.id;
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => handleSwitchCurrency(opt.id)}
-                        className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                          active
-                            ? "bg-[#6B4A35] text-white shadow-xs"
-                            : "text-[#6E5F53] hover:text-[#2B2119]"
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    );
-                  })}
-                </div>
-                {currency === "USD" && (
-                  <span className="px-2.5 py-1 rounded-lg bg-[#F2ECE5] text-[#6B4A35] text-xs font-medium tabular-nums">
-                    $1 = 4,000៛
-                  </span>
-                )}
-              </div>
-
-              <div className="rounded-2xl bg-white border border-[#DFD5CA] px-4 py-3 flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="text-[11px] font-medium uppercase tracking-wider text-[#8B7B6E]">
-                    Cash Received
-                  </div>
-                  <div className="flex items-baseline gap-2 mt-0.5 tabular-nums">
-                    <span
-                      className={`text-2xl font-bold leading-tight ${
-                        rawInput === "" ? "text-[#B3A598]" : "text-[#2B2119]"
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => handleSwitchCurrency(opt.id)}
+                      className={`px-2.5 py-1 rounded-md font-semibold transition cursor-pointer ${
+                        currency === opt.id
+                          ? "bg-[#6B4A35] text-white"
+                          : "text-[#6E5F53] hover:text-[#2B2119]"
                       }`}
                     >
-                      {currency === "KHR"
-                        ? `${(rawInput === "" ? 0 : validValue).toLocaleString()}៛`
-                        : formatUsdAmount(rawInput)}
-                    </span>
-                    {currency === "USD" && rawInput !== "" && (
-                      <span className="text-sm font-medium text-[#6B4A35]">
-                        = {cashReceivedKhr.toLocaleString()}៛
-                      </span>
-                    )}
-                  </div>
+                      {opt.label}
+                    </button>
+                  ))}
                 </div>
-                {rawInput !== "" && (
-                  <button
-                    type="button"
-                    onClick={handleClearInput}
-                    className="px-3 py-1.5 rounded-xl bg-[#F2ECE5] text-xs font-semibold text-[#6B4A35] hover:bg-[#E5DBD0] transition cursor-pointer shrink-0"
-                  >
-                    Clear
-                  </button>
-                )}
               </div>
 
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={handleExactPreset}
-                  className="px-3 py-2 rounded-xl border border-[#CBBBA9] bg-[#F3EBE3] text-[#6B4A35] hover:bg-[#E9DDD0] active:scale-95 text-xs font-semibold transition cursor-pointer tabular-nums"
-                >
-                  Exact
-                </button>
+              {/* Single Clean Cash Input + Remaining Line */}
+              <div className="rounded-lg border border-[#DFD5CA] bg-[#FAF7F3] p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <div className="text-xs font-medium text-[#8B7B6E]">
+                      Cash Received
+                    </div>
+                    <div className="flex items-baseline gap-2 mt-0.5 tabular-nums">
+                      <span
+                        className={`text-2xl font-bold leading-tight ${
+                          rawInput === "" ? "text-[#B8AAA0]" : "text-[#2B2119]"
+                        }`}
+                      >
+                        {currency === "KHR"
+                          ? `${(rawInput === "" ? 0 : validValue).toLocaleString()}៛`
+                          : formatUsdAmount(rawInput)}
+                      </span>
+                      {currency === "USD" && rawInput !== "" && (
+                        <span className="text-xs font-medium text-[#6B4A35]">
+                          = {cashKhr.toLocaleString()}៛
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {rawInput !== "" && (
+                    <button
+                      type="button"
+                      onClick={handleClearInput}
+                      className="px-2.5 py-1 rounded-md border border-[#DFD5CA] bg-white text-xs font-semibold text-[#6B4A35] hover:bg-[#F2ECE5] transition cursor-pointer"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+
+                <div className="pt-2 border-t border-[#E8E0D7] flex items-center justify-between text-xs tabular-nums">
+                  <span className="text-[#8B7B6E]">Remaining for QR</span>
+                  {coversOrExceedsTotal ? (
+                    <span className="font-semibold text-[#B4532A]">
+                      Full amount covered — use Cash
+                    </span>
+                  ) : (
+                    <span className="font-bold text-[#2B2119]">
+                      {qrRemainderKhr.toLocaleString()}៛{" "}
+                      <span className="font-normal text-[#8B7B6E]">
+                        ({qrRemainderUsd})
+                      </span>
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Quick Cash Presets */}
+              <div className="grid grid-cols-4 gap-2">
                 {currency === "KHR"
-                  ? KHR_PRESETS.map((amount) => (
+                  ? MIXED_KHR_PRESETS.map((amount) => (
                       <button
                         key={amount}
                         type="button"
                         onClick={() => setRawInput(String(amount))}
-                        className="px-3 py-2 rounded-xl border border-[#DFD5CA] bg-white text-[#2B2119] hover:border-[#6B4A35] hover:bg-[#F8F5F1] active:scale-95 text-xs font-semibold transition cursor-pointer tabular-nums"
+                        className="h-9 rounded-lg border border-[#DFD5CA] bg-white hover:border-[#6B4A35] hover:bg-[#FAF7F3] active:scale-95 text-xs font-semibold text-[#2B2119] tabular-nums transition cursor-pointer"
                       >
                         {amount.toLocaleString()}៛
                       </button>
                     ))
-                  : USD_PRESETS.map((amount) => (
+                  : MIXED_USD_PRESETS.map((amount) => (
                       <button
                         key={amount}
                         type="button"
                         onClick={() => setRawInput(String(amount))}
-                        className="px-3.5 py-2 rounded-xl border border-[#DFD5CA] bg-white text-[#2B2119] hover:border-[#6B4A35] hover:bg-[#F8F5F1] active:scale-95 text-xs font-semibold transition cursor-pointer tabular-nums"
+                        className="h-9 rounded-lg border border-[#DFD5CA] bg-white hover:border-[#6B4A35] hover:bg-[#FAF7F3] active:scale-95 text-xs font-semibold text-[#2B2119] tabular-nums transition cursor-pointer"
                       >
                         ${amount}
                       </button>
                     ))}
               </div>
 
+              {/* Clean Tactile Keypad */}
               <div className="grid grid-cols-3 gap-2">
                 {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((digit) => (
                   <button
                     key={digit}
                     type="button"
                     onClick={() => appendDigit(digit)}
-                    className="h-12 rounded-xl border border-[#DFD5CA] bg-white text-[#2B2119] hover:border-[#6B4A35] hover:bg-[#F5EFE8] active:scale-95 text-lg font-bold tabular-nums transition cursor-pointer shadow-2xs"
+                    className="h-11 rounded-lg border border-[#DFD5CA] bg-white text-[#2B2119] hover:border-[#6B4A35] hover:bg-[#FAF7F3] active:scale-95 text-base font-bold tabular-nums transition cursor-pointer"
                   >
                     {digit}
                   </button>
@@ -533,7 +575,7 @@ export default function PaymentModal({
                 <button
                   type="button"
                   onClick={() => appendDigit("0")}
-                  className="h-12 rounded-xl border border-[#DFD5CA] bg-white text-[#2B2119] hover:border-[#6B4A35] hover:bg-[#F5EFE8] active:scale-95 text-lg font-bold tabular-nums transition cursor-pointer shadow-2xs"
+                  className="h-11 rounded-lg border border-[#DFD5CA] bg-white text-[#2B2119] hover:border-[#6B4A35] hover:bg-[#FAF7F3] active:scale-95 text-base font-bold tabular-nums transition cursor-pointer"
                 >
                   0
                 </button>
@@ -541,7 +583,7 @@ export default function PaymentModal({
                   <button
                     type="button"
                     onClick={appendTripleZero}
-                    className="h-12 rounded-xl border border-[#DFD5CA] bg-white text-[#6B4A35] hover:border-[#6B4A35] hover:bg-[#F5EFE8] active:scale-95 text-base font-bold tabular-nums transition cursor-pointer shadow-2xs"
+                    className="h-11 rounded-lg border border-[#DFD5CA] bg-white text-[#6B4A35] hover:border-[#6B4A35] hover:bg-[#FAF7F3] active:scale-95 text-sm font-bold tabular-nums transition cursor-pointer"
                   >
                     000
                   </button>
@@ -549,7 +591,7 @@ export default function PaymentModal({
                   <button
                     type="button"
                     onClick={appendDecimal}
-                    className="h-12 rounded-xl border border-[#DFD5CA] bg-white text-[#6B4A35] hover:border-[#6B4A35] hover:bg-[#F5EFE8] active:scale-95 text-xl font-bold transition cursor-pointer shadow-2xs"
+                    className="h-11 rounded-lg border border-[#DFD5CA] bg-white text-[#6B4A35] hover:border-[#6B4A35] hover:bg-[#FAF7F3] active:scale-95 text-lg font-bold transition cursor-pointer"
                   >
                     .
                   </button>
@@ -558,71 +600,37 @@ export default function PaymentModal({
                   type="button"
                   onClick={handleBackspace}
                   aria-label="Backspace"
-                  className="h-12 rounded-xl border border-[#DFD5CA] bg-[#F2ECE5] text-[#2B2119] hover:bg-[#E5DBD0] active:scale-95 flex items-center justify-center transition cursor-pointer"
+                  className="h-11 rounded-lg border border-[#DFD5CA] bg-[#F2ECE5] text-[#2B2119] hover:bg-[#E5DBD0] active:scale-95 flex items-center justify-center transition cursor-pointer"
                 >
-                  <FiDelete size={20} />
+                  <FiDelete size={18} />
                 </button>
               </div>
-
-              <div
-                className={`rounded-2xl border px-4 py-3 flex items-center justify-between gap-3 ${
-                  shortByKhr > 0
-                    ? "bg-[#FDF6EC] border-[#E7C399]"
-                    : isSufficient
-                      ? "bg-[#F0FDF4] border-[#BBF7D0]"
-                      : "bg-white border-[#E8E0D7]"
-                }`}
-              >
-                <span
-                  className={`text-sm font-medium ${
-                    shortByKhr > 0
-                      ? "text-[#9A5B13]"
-                      : isSufficient
-                        ? "text-[#15803D]"
-                        : "text-[#8B7B6E]"
-                  }`}
-                >
-                  {shortByKhr > 0 ? "Remaining" : "Change Due"}
-                </span>
-
-                <div className="text-right tabular-nums">
-                  {shortByKhr > 0 ? (
-                    <span className="text-base font-bold text-[#B4532A]">
-                      Short by {shortByKhr.toLocaleString()}៛
-                    </span>
-                  ) : isSufficient ? (
-                    <div>
-                      <span className="text-lg font-bold text-[#15803D]">
-                        {changeKhr === 0
-                          ? "Exact (0៛)"
-                          : `${changeKhr.toLocaleString()}៛`}
-                      </span>
-                      {changeUsdHint && (
-                        <span className="ml-2 text-xs font-medium text-[#15803D]/80">
-                          {changeUsdHint}
-                        </span>
-                      )}
-                    </div>
-                  ) : (
-                    <span className="text-base font-semibold text-[#B3A598]">
-                      —
-                    </span>
-                  )}
-                </div>
-              </div>
             </div>
 
-            <div className="px-5 py-4 bg-white border-t border-[#F0E9E1]">
+            {/* Clean Bank Confirmation Buttons */}
+            <div className="grid grid-cols-2 gap-2.5 pt-2 border-t border-[#EFE9E2]">
               <button
                 type="button"
-                disabled={!isSufficient}
-                onClick={handleConfirmCash}
-                className="w-full h-12 rounded-2xl bg-[#6B4A35] hover:bg-[#583B29] disabled:opacity-45 disabled:hover:bg-[#6B4A35] disabled:cursor-not-allowed active:scale-[0.99] text-white font-semibold text-base transition cursor-pointer"
+                disabled={!isValidSplit}
+                onClick={() => handleConfirmMixed("aba")}
+                className="h-11 rounded-lg bg-[#005E7C] hover:bg-[#004C65] disabled:opacity-35 disabled:cursor-not-allowed active:scale-[0.99] text-white font-semibold text-sm tabular-nums transition cursor-pointer"
               >
-                Continue to Order #
+                {isValidSplit
+                  ? `ABA · ${qrRemainderKhr.toLocaleString()}៛`
+                  : "ABA"}
+              </button>
+              <button
+                type="button"
+                disabled={!isValidSplit}
+                onClick={() => handleConfirmMixed("acleda")}
+                className="h-11 rounded-lg bg-[#193B68] hover:bg-[#132E52] disabled:opacity-35 disabled:cursor-not-allowed active:scale-[0.99] text-white font-semibold text-sm tabular-nums transition cursor-pointer"
+              >
+                {isValidSplit
+                  ? `ACLEDA · ${qrRemainderKhr.toLocaleString()}៛`
+                  : "ACLEDA"}
               </button>
             </div>
-          </>
+          </div>
         )}
       </div>
     </div>

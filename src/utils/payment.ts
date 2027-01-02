@@ -3,6 +3,8 @@ import type { CashCurrency } from "../types";
 export const USD_TO_KHR = 4000;
 export const KHR_PRESETS = [5000, 10000, 20000, 50000, 100000] as const;
 export const USD_PRESETS = [1, 2, 5, 10, 20, 50] as const;
+export const MIXED_KHR_PRESETS = [5000, 10000, 15000, 20000] as const;
+export const MIXED_USD_PRESETS = [1, 2, 5, 10] as const;
 export const MAX_KHR_DIGITS = 9;
 export const MAX_USD_INT_DIGITS = 4;
 
@@ -121,4 +123,40 @@ export function applyKeypadDecimal(
   if (currency !== "USD") return prev;
   if (prev.includes(".")) return prev;
   return prev === "" ? "0." : prev + ".";
+}
+
+export interface MixedPaymentResult {
+  validValue: number;
+  hasInput: boolean;
+  cashKhr: number;
+  qrRemainderKhr: number;
+  isValidSplit: boolean;
+  coversOrExceedsTotal: boolean;
+}
+
+export function calculateMixedPayment(
+  rawInput: string,
+  currency: CashCurrency,
+  totalKhr: number
+): MixedPaymentResult {
+  const parsedValue = rawInput === "" ? 0 : Number(rawInput);
+  const validValue =
+    Number.isFinite(parsedValue) && parsedValue >= 0 ? parsedValue : 0;
+  const hasInput = rawInput !== "";
+  const cashKhr =
+    currency === "KHR"
+      ? Math.round(validValue)
+      : Math.round(validValue * USD_TO_KHR);
+  const qrRemainderKhr = Math.max(0, totalKhr - cashKhr);
+  const coversOrExceedsTotal = hasInput && totalKhr > 0 && cashKhr >= totalKhr;
+  const isValidSplit = hasInput && cashKhr > 0 && cashKhr < totalKhr;
+
+  return {
+    validValue,
+    hasInput,
+    cashKhr,
+    qrRemainderKhr,
+    isValidSplit,
+    coversOrExceedsTotal,
+  };
 }

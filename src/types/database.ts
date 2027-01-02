@@ -116,6 +116,7 @@ export type Database = {
           order_id: string;
           order_number: number | null;
           payment_method: string | null;
+          qr_amount: number | null;
           qr_bank: string | null;
           total: number;
         };
@@ -128,6 +129,7 @@ export type Database = {
           order_id?: string;
           order_number?: number | null;
           payment_method?: string | null;
+          qr_amount?: number | null;
           qr_bank?: string | null;
           total: number;
         };
@@ -139,6 +141,7 @@ export type Database = {
           order_id?: string;
           order_number?: number | null;
           payment_method?: string | null;
+          qr_amount?: number | null;
           qr_bank?: string | null;
           total?: number;
         };

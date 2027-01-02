@@ -196,6 +196,27 @@ export default function PaymentReconciliationCard({
               {formatAnalyticsMoney(payments.cashNetRevenue, currency)}
             </span>
           </div>
+          {(payments.pendingCount > 0 || payments.staffCount > 0) && (
+            <div className="pt-1.5 border-t border-[#E5DDD3] space-y-1 text-[#8B7B6E]">
+              {payments.pendingCount > 0 && (
+                <div className="flex justify-between">
+                  <span>Pending unpaid ({payments.pendingCount})</span>
+                  <span className="tabular-nums font-medium text-[#8F6014]">
+                    {formatAnalyticsMoney(payments.pendingRevenue, currency)}
+                  </span>
+                </div>
+              )}
+              {payments.staffCount > 0 && (
+                <div className="flex justify-between">
+                  <span>Staff comps</span>
+                  <span className="tabular-nums font-medium text-[#6B4A35]">
+                    {payments.staffCount}{" "}
+                    {payments.staffCount === 1 ? "order" : "orders"}
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>

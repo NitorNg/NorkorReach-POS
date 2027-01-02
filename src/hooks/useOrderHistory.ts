@@ -82,6 +82,7 @@ function useOrderHistory() {
         qr_bank,
         cash_received,
         change_given,
+        qr_amount,
         order_items(
           name,
           sugar,
@@ -117,6 +118,7 @@ function useOrderHistory() {
           row.cash_received != null ? Number(row.cash_received) : null,
         change_given:
           row.change_given != null ? Number(row.change_given) : null,
+        qr_amount: row.qr_amount != null ? Number(row.qr_amount) : null,
         order_items: (row.order_items ?? []).map((item) => ({
           name: item.name ?? "",
           sugar: item.sugar,

@@ -4,6 +4,7 @@ import {
   applyKeypadDigit,
   applyKeypadTripleZero,
   calculateCashPayment,
+  calculateMixedPayment,
   formatChangeUsdHint,
   formatUsdAmount,
   getExactUsdString,
@@ -105,5 +106,29 @@ describe("payment utilities", () => {
         }
       }
     }
+  });
+
+  it("calculates mixed Cash + QR splits and preserves cash + qr === total", () => {
+    const khrSplit = calculateMixedPayment("10000", "KHR", 33000);
+    expect(khrSplit.isValidSplit).toBe(true);
+    expect(khrSplit.coversOrExceedsTotal).toBe(false);
+    expect(khrSplit.cashKhr).toBe(10000);
+    expect(khrSplit.qrRemainderKhr).toBe(23000);
+    expect(khrSplit.cashKhr + khrSplit.qrRemainderKhr).toBe(33000);
+
+    const usdSplit = calculateMixedPayment("5", "USD", 33000);
+    expect(usdSplit.isValidSplit).toBe(true);
+    expect(usdSplit.cashKhr).toBe(20000);
+    expect(usdSplit.qrRemainderKhr).toBe(13000);
+    expect(usdSplit.cashKhr + usdSplit.qrRemainderKhr).toBe(33000);
+
+    const fullCash = calculateMixedPayment("33000", "KHR", 33000);
+    expect(fullCash.isValidSplit).toBe(false);
+    expect(fullCash.coversOrExceedsTotal).toBe(true);
+    expect(fullCash.qrRemainderKhr).toBe(0);
+
+    const zeroCash = calculateMixedPayment("0", "KHR", 33000);
+    expect(zeroCash.isValidSplit).toBe(false);
+    expect(zeroCash.coversOrExceedsTotal).toBe(false);
   });
 });

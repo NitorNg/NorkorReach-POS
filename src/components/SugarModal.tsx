@@ -77,7 +77,7 @@ export default function SugarModal(props: SugarModalProps) {
     <div>
       {/* Backdrop */}
       <div
-        className={`fixed top-0 bottom-0 left-0 right-[22.5rem] bg-[#2B1F17]/35 z-10 transition-opacity ease-out duration-200 will-change-[opacity] ${
+        className={`fixed top-0 bottom-0 left-0 right-[22.5rem] bg-[#2B1F17]/35 z-10 transition-opacity ease-out duration-100 will-change-[opacity] ${
           props.isOpen
             ? "pointer-events-auto opacity-100"
             : "pointer-events-none opacity-0"
@@ -87,7 +87,7 @@ export default function SugarModal(props: SugarModalProps) {
 
       {/* Minimal Bottom Sheet */}
       <div
-        className={`fixed bottom-0 left-0 right-[22.5rem] bg-white rounded-t-3xl border-t border-[#E5DBD0] shadow-xl flex flex-col pt-8 pb-9 px-10 gap-6 z-20 transform-gpu will-change-transform transition-transform duration-200 ease-out ${
+        className={`fixed bottom-0 left-0 right-[22.5rem] bg-white rounded-t-3xl border-t border-[#E5DBD0] shadow-xl flex flex-col pt-8 pb-9 px-10 gap-6 z-20 transform-gpu will-change-transform transition-transform duration-[110ms] ease-[cubic-bezier(0.2,0,0,1)] ${
           props.isOpen
             ? "translate-y-0 pointer-events-auto"
             : "translate-y-full pointer-events-none"
@@ -154,7 +154,7 @@ export default function SugarModal(props: SugarModalProps) {
               </div>
 
               <div
-                className={`grid transition-[grid-template-rows] duration-150 ease-out ${
+                className={`grid transition-[grid-template-rows] duration-100 ease-out ${
                   coffeeOptionsOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
                 }`}
               >

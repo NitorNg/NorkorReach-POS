@@ -54,16 +54,20 @@ function useCart() {
 
     setIsLoading(true);
     try {
+      const isStaffOrder = payment?.payment_method === "staff";
+      const persistedTotal = isStaffOrder ? 0 : sum;
+
       const { data: orderData, error: insertOrderError } = await supabase
         .from("orders")
         .insert({
-          total: sum,
-          order_number: orderNumber,
+          total: persistedTotal,
+          order_number: isStaffOrder ? null : orderNumber,
           is_completed: false,
           payment_method: payment?.payment_method ?? null,
           qr_bank: payment?.qr_bank ?? null,
           cash_received: payment?.cash_received ?? null,
           change_given: payment?.change_given ?? null,
+          qr_amount: payment?.qr_amount ?? null,
         })
         .select()
         .single();
@@ -82,7 +86,7 @@ function useCart() {
           item.extraShots,
           item.sweetener
         ),
-        price: item.price,
+        price: isStaffOrder ? 0 : item.price,
         quantity: item.quantity,
         sugar: item.sugar,
       }));
@@ -112,6 +116,8 @@ function useCart() {
           orderData.change_given != null
             ? Number(orderData.change_given)
             : null,
+        qr_amount:
+          orderData.qr_amount != null ? Number(orderData.qr_amount) : null,
         order_items: itemsToInsert,
       });
 

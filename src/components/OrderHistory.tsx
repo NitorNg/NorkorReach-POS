@@ -11,6 +11,47 @@ import { parseOrderItemDisplay } from "../utils/orderItemFormat";
 function getPaymentDisplay(order: Order) {
   if (!order.payment_method) return null;
 
+  if (order.payment_method === "pending") {
+    return {
+      label: "Pending",
+      badgeClass: "bg-[#FBF0D9] text-[#8F6014] border border-[#E6D1A8]",
+      detailLeft: "Payment pending",
+      detailRight: null as string | null,
+      listSubtext: "Unpaid",
+      title: "Pending payment",
+    };
+  }
+
+  if (order.payment_method === "staff") {
+    return {
+      label: "Staff",
+      badgeClass: "bg-[#F2ECE5] text-[#6B4A35] border border-[#DFD5CA]",
+      detailLeft: "Staff order",
+      detailRight: null as string | null,
+      listSubtext: null as string | null,
+      title: "Staff order (0៛)",
+    };
+  }
+
+  if (order.payment_method === "mixed") {
+    const bankLabel =
+      order.qr_bank === "aba"
+        ? "ABA"
+        : order.qr_bank === "acleda"
+          ? "ACLEDA"
+          : "QR";
+    const cashPart = order.cash_received ?? 0;
+    const qrPart = order.qr_amount ?? Math.max(0, order.total - cashPart);
+    return {
+      label: `Mixed · ${bankLabel}`,
+      badgeClass: "bg-[#FBECE5] text-[#B4532A] border border-[#E8C5B4]",
+      detailLeft: `Cash ${cashPart.toLocaleString()}៛`,
+      detailRight: `${bankLabel} ${qrPart.toLocaleString()}៛`,
+      listSubtext: `${cashPart.toLocaleString()}៛ + ${qrPart.toLocaleString()}៛`,
+      title: `Cash ${cashPart.toLocaleString()}៛ + ${bankLabel} ${qrPart.toLocaleString()}៛`,
+    };
+  }
+
   if (order.payment_method === "qr") {
     if (order.qr_bank === "aba") {
       return {
